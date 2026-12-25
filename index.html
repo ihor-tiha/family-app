@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:focus:not(:focus-visible){outline:none}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -93,6 +93,17 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
 .btn{height:50px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-text);font-weight:600}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--danger)}
 .btn:disabled{opacity:.55}
+.ghost2{background:var(--soft);color:var(--link)}
+.count{font-size:13px;color:var(--good);margin-top:10px;min-height:18px}
+textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:vertical}
+.hint{font-size:12.5px;color:var(--hint);margin-top:6px;line-height:1.4}
+.qrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center}
+.qrow.need{border-color:var(--danger)}
+.qrow .qd{font-weight:500;overflow-wrap:anywhere}
+.qrow .qa{font-weight:600;white-space:nowrap}
+.qrow .qx{width:36px;height:36px;border:0;background:transparent;color:var(--hint);font-size:18px;border-radius:10px}
+.qrow select{grid-column:1/-1;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:0 8px;width:100%}
+.qrow .qs{grid-column:1/-1;font-size:12px;color:var(--hint)}
 .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:rgba(20,20,20,.9);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;display:none;max-width:90%;text-align:center}
 .demo{background:#fff4d6;color:#6b4e00;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:8px}
 .hidden{display:none!important}
@@ -125,8 +136,19 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
   <div class="overlay" id="overlay"></div>
   <form class="sheet" id="sheet" autocomplete="off">
     <div class="grab"></div>
-    <h2 id="ftitle">Нова витрата</h2>
-    <div class="seg" id="ftype"><button type="button" data-t="expense" class="on">Витрата</button><button type="button" data-t="income">Дохід</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><h2 id="ftitle" style="margin:0">Нова витрата</h2><button type="button" class="icon-btn" id="fclose" aria-label="Закрити" style="color:var(--hint)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="seg" id="ftype"><button type="button" data-t="expense" class="on">Витрата</button><button type="button" data-t="income">Дохід</button><button type="button" data-t="multi">⚡ Кілька</button></div>
+    <div id="fmulti" class="hidden">
+      <label class="f" for="fmdate">Дата для всіх записів</label>
+      <input class="inp" id="fmdate" type="date">
+      <label class="f" for="ftext">Кожна витрата з нового рядка — як у боті</label>
+      <textarea class="inp" id="ftext" placeholder="126 рибов&#10;87 яйця&#10;54 кабачок&#10;1800 бенз"></textarea>
+      <div class="hint">Сума й опис у будь-якому порядку. Усі записи підуть датою зверху (за замовчуванням — сьогодні). Категорії підбере каталог.</div>
+      <button type="button" class="btn ghost2" id="fparse" style="width:100%;margin-top:10px">Розпізнати</button>
+      <div id="qlist"></div>
+      <button type="button" class="btn hidden" id="fsaveall" style="width:100%;margin-top:14px">Записати все</button>
+    </div>
+    <div id="fsingle">
     <label class="f" for="famount">Сума, ₴</label>
     <input class="inp amount" id="famount" inputmode="decimal" placeholder="0">
     <label class="f">Категорія</label>
@@ -138,7 +160,10 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
     <input class="inp" id="fdate" type="date">
     <div class="actions">
       <button type="button" class="btn ghost" id="fdel">Видалити</button>
+      <button type="button" class="btn ghost2" id="fmore">Зберегти й ще</button>
       <button type="submit" class="btn" id="fsave">Зберегти</button>
+    </div>
+    <div class="count" id="fcount" aria-live="polite"></div>
     </div>
   </form>
 </div>
@@ -179,6 +204,8 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
     forbidden: "Немає доступу для цього акаунта.",
     changed: "Запис уже змінили в таблиці — оновлюю список.",
     bad_amount: "Перевір суму.",
+    no_category: "Не в усіх рядків є категорія.",
+    empty: "Немає що записати.",
   };
   function toast(msg) {
     const t = $("toast");
@@ -316,7 +343,7 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
   }
 
   // ---------- ✍️ форма ----------
-  const F = { type: "expense", top: "", cat: "", edit: null };
+  const F = { type: "expense", mode: "expense", top: "", cat: "", edit: null, session: { n: 0, sum: 0 } };
   function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
   function renderCats() {
     if (!S.cats) { $("fcats").innerHTML = `<div class="muted">Завантажую категорії…</div>`; $("fsubs").innerHTML = ""; return; }
@@ -335,12 +362,20 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
     const b = e.target.closest("button"); if (!b) return;
     F.cat = F.cat === b.dataset.v ? F.top : b.dataset.v; renderCats();
   });
+  function setMode(t) {
+    F.mode = t;
+    if (t !== "multi") { F.type = t; F.top = ""; F.cat = ""; }
+    [...$("ftype").children].forEach((x) => x.classList.toggle("on", x.dataset.t === t));
+    $("fmulti").classList.toggle("hidden", t !== "multi");
+    $("fsingle").classList.toggle("hidden", t === "multi");
+    $("ftitle").textContent = t === "multi" ? "Швидкий запис" : t === "income" ? "Новий дохід" : "Нова витрата";
+    store.set("mode", t === "multi" ? "multi" : "single");
+    renderCats();
+    setTimeout(() => (t === "multi" ? $("ftext") : $("famount")).focus(), 120);
+  }
   $("ftype").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || F.edit) return;
-    F.type = b.dataset.t; F.top = ""; F.cat = "";
-    [...$("ftype").children].forEach((x) => x.classList.toggle("on", x === b));
-    $("ftitle").textContent = F.type === "income" ? "Новий дохід" : "Нова витрата";
-    renderCats();
+    setMode(b.dataset.t);
   });
   function openForm(t) {
     F.edit = t || null;
@@ -353,39 +388,130 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
     $("fdesc").value = t ? t.t : "";
     $("fdate").value = t ? t.d.slice(0, 10) : todayStr();
     $("fdel").classList.toggle("hidden", !t);
-    $("fdel").parentElement.style.gridTemplateColumns = t ? "1fr 2fr" : "1fr";
-    renderCats();
+    $("fmore").classList.toggle("hidden", !!t);
+    $("fdel").parentElement.style.gridTemplateColumns = "1fr 2fr";
+    $("fcount").textContent = ""; F.session = { n: 0, sum: 0 };
+    if (!t) $("fmdate").value = todayStr();
     $("modal").classList.add("open");
     if (tg && tg.BackButton) { tg.BackButton.show(); }
-    if (!t) setTimeout(() => $("famount").focus(), 150);
+    if (t) { F.mode = F.type; $("fmulti").classList.add("hidden"); $("fsingle").classList.remove("hidden"); renderCats(); }
+    else setMode(store.get("mode") === "multi" ? "multi" : "expense");
   }
   function closeForm() {
     $("modal").classList.remove("open");
     if (tg && tg.BackButton) tg.BackButton.hide();
+    if (S.dirty) { S.dirty = false; load(); }
   }
   $("overlay").onclick = closeForm;
+  $("fclose").onclick = closeForm;
   if (tg && tg.BackButton) tg.BackButton.onClick(closeForm);
   $("fab").onclick = () => openForm(null);
-  $("sheet").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  $("fmore").onclick = () => saveSingle(true);
+  $("sheet").addEventListener("submit", (e) => { e.preventDefault(); if (F.mode === "multi") return; saveSingle(false); });
+  async function saveSingle(more) {
     const amount = $("famount").value.replace(/\s/g, "").replace(",", ".");
     if (!(parseFloat(amount) > 0)) { toast("Введи суму"); $("famount").focus(); return; }
     if (!F.cat) { toast("Обери категорію"); return; }
     const body = { amount: amount, category: F.cat, desc: $("fdesc").value.trim(), date: $("fdate").value };
-    $("fsave").disabled = true;
+    $("fsave").disabled = $("fmore").disabled = true;
     try {
       if (F.edit) await call("edit", Object.assign(body, { s: F.edit.s, r: F.edit.r, orig: { a: F.edit.a, c: F.edit.c, t: F.edit.t } }));
       else await call("add", Object.assign(body, { type: F.type }));
       haptic("success");
-      toast(F.edit ? "Збережено ✅" : `Записано ✅ ${fmt(parseFloat(amount))} ₴`);
-      closeForm();
-      load();
+      if (more) {
+        F.session.n++; F.session.sum += parseFloat(amount);
+        $("fcount").textContent = `✅ Записано: ${F.session.n} · ${fmt(F.session.sum)} ₴ — категорія й дата лишились`;
+        $("famount").value = ""; $("fdesc").value = ""; $("famount").focus();
+        S.dirty = true;
+      } else {
+        toast(F.edit ? "Збережено ✅" : `Записано ✅ ${fmt(parseFloat(amount))} ₴`);
+        closeForm();
+        load();
+      }
     } catch (err) {
       haptic("error");
       toast(errText(err));
       if (err.message === "changed") { closeForm(); load(); }
-    } finally { $("fsave").disabled = false; }
+    } finally { $("fsave").disabled = $("fmore").disabled = false; }
+  }
+
+  // ---------- ⚡ кілька витрат текстом ----------
+  F.q = [];
+  function catOptions(selected) {
+    const all = [];
+    (S.cats ? S.cats.expense : []).forEach((c) => {
+      all.push([c.name, `${c.emoji} ${c.name}`, c.name]);
+      (c.subs || []).forEach((sub) => all.push([sub.value, `   ${sub.label}`, c.name]));
+    });
+    let h = `<option value="">— обери категорію —</option>`;
+    if (selected && !all.some((x) => x[0] === selected)) h += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
+    let group = "";
+    all.forEach(([v, l, g]) => {
+      if (g !== group) { if (group) h += `</optgroup>`; h += `<optgroup label="${esc(g)}">`; group = g; }
+      h += `<option value="${esc(v)}"${v === selected ? " selected" : ""}>${esc(l)}</option>`;
+    });
+    if (group) h += `</optgroup>`;
+    return h;
+  }
+  function renderQ() {
+    if (!F.q.length) { $("qlist").innerHTML = ""; $("fsaveall").classList.add("hidden"); return; }
+    $("qlist").innerHTML = F.q.map((it, i) => `
+      <div class="qrow ${it.category ? "" : "need"}">
+        <span class="qd">${esc(it.desc || "без опису")}${it.date ? ` <span class="tag">${esc(it.date.slice(8, 10) + "." + it.date.slice(5, 7))}</span>` : ""}</span>
+        <span class="qa">${fmt(it.amount)} ₴</span>
+        <button type="button" class="qx" data-x="${i}" aria-label="Прибрати рядок">✕</button>
+        <select data-i="${i}" aria-label="Категорія для ${esc(it.desc)}">${catOptions(it.category)}</select>
+        ${it.note ? `<span class="qs">${esc(it.note)}</span>` : ""}
+      </div>`).join("");
+    const ok = F.q.filter((x) => x.category);
+    const sum = F.q.reduce((a, x) => a + x.amount, 0);
+    const b = $("fsaveall");
+    b.classList.remove("hidden");
+    b.disabled = ok.length !== F.q.length;
+    const md = $("fmdate").value;
+    const when = md && md !== todayStr() ? ` · ${md.slice(8, 10)}.${md.slice(5, 7)}` : "";
+    b.textContent = ok.length === F.q.length ? `Записати все: ${F.q.length} · ${fmt(sum)} ₴${when}` : `Обери категорію ще для ${F.q.length - ok.length}`;
+  }
+  $("fmdate").addEventListener("change", renderQ);
+  $("qlist").addEventListener("change", (e) => {
+    const sel = e.target.closest("select"); if (!sel) return;
+    const it = F.q[Number(sel.dataset.i)];
+    it.category = sel.value; it.manual = true; it.note = "";
+    renderQ();
   });
+  $("qlist").addEventListener("click", (e) => {
+    const b = e.target.closest(".qx"); if (!b) return;
+    F.q.splice(Number(b.dataset.x), 1); renderQ();
+  });
+  $("fparse").onclick = async () => {
+    const text = $("ftext").value.trim();
+    if (!text) { toast("Напиши хоча б один рядок, напр. «126 рибов»"); return; }
+    $("fparse").disabled = true; $("fparse").textContent = "Розпізнаю…";
+    try {
+      const r = await call("parse", { text });
+      F.q = r.items.map((x) => ({
+        amount: x.amount, desc: x.desc, date: x.date, category: x.category || x.suggestion || "",
+        manual: false,
+        note: x.category ? "" : x.suggestion ? `Схоже на «${x.suggestion}» — перевір` + (x.alternatives && x.alternatives.length ? ` (або: ${x.alternatives.join(", ")})` : "") : "Нова позиція — обери категорію, каталог її запам'ятає",
+      }));
+      if (!F.q.length) toast("Не знайшов жодної суми. Приклад: «126 рибов»");
+      else if (r.invalid && r.invalid.length) toast(`Не зрозумів: ${r.invalid.slice(0, 3).join(", ")}`);
+      renderQ();
+    } catch (err) { toast(errText(err)); }
+    finally { $("fparse").disabled = false; $("fparse").textContent = "Розпізнати ще раз"; }
+  };
+  $("fsaveall").onclick = async () => {
+    if (!F.q.length || F.q.some((x) => !x.category)) return;
+    const b = $("fsaveall"); b.disabled = true;
+    try {
+      const top = $("fmdate").value || todayStr();
+      const r = await call("addMany", { items: F.q.map((x) => ({ amount: x.amount, category: x.category, desc: x.desc, date: x.date || top, manual: x.manual })) });
+      haptic("success");
+      toast(`Записано ✅ ${r.saved} · ${fmt(r.total)} ₴`);
+      F.q = []; $("ftext").value = ""; renderQ();
+      closeForm(); load();
+    } catch (err) { haptic("error"); toast(errText(err)); b.disabled = false; }
+  };
   // Видалення — друге натискання підтверджує (без системних діалогів)
   $("fdel").onclick = () => {
     if (!F.edit) return;
@@ -475,6 +601,20 @@ label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
         o.months.push({ ym, regular: reg || (i > 2 ? Math.round(30000 + i * 2100) : 0), income: 0 });
       }
       return o;
+    }
+    if (method === "parse") {
+      const known = { рибов: "Продукти: Супермаркет", яйця: "Продукти: Супермаркет", бенз: "Авто: Пальне", кава: "Кафе" };
+      const items = String(b.text).split(/\n|,/).map((l) => l.trim()).filter(Boolean).map((l) => {
+        const m = l.match(/(\d+(?:[.,]\d+)?)/); if (!m) return null;
+        const desc = l.replace(m[0], "").trim();
+        const key = desc.toLowerCase().split(" ")[0];
+        return { amount: parseFloat(m[1].replace(",", ".")), desc, date: "", category: known[key] || "", suggestion: key === "кабачок" ? "Продукти: Овочі" : "", alternatives: [] };
+      }).filter(Boolean);
+      return { items, invalid: [] };
+    }
+    if (method === "addMany") {
+      b.items.forEach((x) => demoRoute(D, "add", { type: "expense", amount: x.amount, category: x.category, desc: x.desc, date: x.date }));
+      return { saved: b.items.length, total: b.items.reduce((a, x) => a + x.amount, 0) };
     }
     if (method === "add") {
       const d = (b.date || todayStr()) + "T12:00";
