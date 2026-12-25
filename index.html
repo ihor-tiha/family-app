@@ -121,7 +121,8 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
   <section id="pg-ov"></section>
   <section id="pg-tx" class="hidden">
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Пошук за описом чи категорією" aria-label="Пошук"></label>
-    <div class="chips" id="filters"></div>
+    <div class="chips" id="sorts"></div>
+    <div class="chips" id="filters" style="padding-top:4px"></div>
     <div class="list" id="txlist"></div>
   </section>
 </div>
@@ -158,6 +159,7 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     <input class="inp" id="fdesc" placeholder="Сільпо, кава, пальне…" maxlength="200">
     <label class="f" for="fdate">Дата</label>
     <input class="inp" id="fdate" type="date">
+    <div class="hint" id="fentered"></div>
     <div class="actions">
       <button type="button" class="btn ghost" id="fdel">Видалити</button>
       <button type="button" class="btn ghost2" id="fmore">Зберегти й ще</button>
@@ -222,7 +224,7 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     me: null, family: [], cats: null, catEmoji: {},
     who: store.get("who") || "f",
     ym: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
-    tab: "ov", filter: "all", q: "", ov: null, tx: null,
+    tab: "ov", filter: "all", q: "", ov: null, tx: null, sort: store.get("txsort") === "entered" ? "entered" : "date",
   };
   const ymShift = (ym, d) => { const [y, m] = ym.split("-").map(Number); const x = new Date(y, m - 1 + d, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; };
   const MONTHS = ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
@@ -287,6 +289,15 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     [...$("filters").children].forEach((x) => x.classList.toggle("on", x === b));
     renderTx();
   });
+  const SORTS = [["date", "📅 За датою витрати"], ["entered", "🕒 Нещодавно внесені"]];
+  function renderSorts() {
+    $("sorts").innerHTML = SORTS.map(([k, l]) => `<button type="button" data-k="${k}" class="${S.sort === k ? "on" : ""}">${l}</button>`).join("");
+  }
+  renderSorts();
+  $("sorts").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.dataset.k === S.sort) return;
+    S.sort = b.dataset.k; store.set("txsort", S.sort); renderSorts(); load();
+  });
   $("q").addEventListener("input", (e) => { S.q = e.target.value.trim().toLowerCase(); renderTx(); });
   function topCat(c) { return String(c || "").split(":")[0].trim(); }
   function renderTx() {
@@ -296,20 +307,25 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     if (S.q) items = items.filter((t) => (t.t + " " + t.c + " " + t.u).toLowerCase().indexOf(S.q) !== -1);
     if (!items.length) { $("txlist").innerHTML = `<div class="empty">Нічого не знайдено</div>`; return; }
     let h = "", day = "";
+    const byEntered = S.tx.sort === "entered";
+    const dm = (iso) => `${Number(iso.slice(8, 10))}.${iso.slice(5, 7)}`;
     items.forEach((t, i) => {
-      const d = t.d.slice(0, 10);
+      const d = (byEntered && t.e ? t.e : t.d).slice(0, 10);
       if (d !== day) {
         if (day) h += `</div>`;
         const dd = new Date(d + "T12:00");
-        h += `<div class="day">${dd.getDate()} ${MON_SHORT[dd.getMonth()]}, ${["нд","пн","вт","ср","чт","пт","сб"][dd.getDay()]}</div><div class="group">`;
+        h += `<div class="day">${byEntered ? "Внесено " : ""}${dd.getDate()} ${MON_SHORT[dd.getMonth()]}, ${["нд","пн","вт","ср","чт","пт","сб"][dd.getDay()]}</div><div class="group">`;
         day = d;
       }
+      const when = byEntered
+        ? (t.ex && t.e ? ` · ${t.e.slice(11, 16)}` : "") + (t.e && t.e.slice(0, 10) !== t.d.slice(0, 10) ? ` · <b>за ${dm(t.d)}</b>` : "")
+        : "";
       const inc = t.k === "income";
       const icon = inc ? "💰" : S.catEmoji[topCat(t.c)] || "📦";
       const tag = t.k === "project" ? `<span class="tag">проєкт</span>` : t.k === "trip" ? `<span class="tag">подорож</span>` : "";
       h += `<button type="button" class="tx" data-i="${S.tx.items.indexOf(t)}">
         <span class="ic" aria-hidden="true">${icon}</span>
-        <span class="mid"><span class="t1">${esc(t.t || t.c)}</span><span class="t2">${esc(t.c)} · ${esc(t.u)}${tag}</span></span>
+        <span class="mid"><span class="t1">${esc(t.t || t.c)}</span><span class="t2">${esc(t.c)} · ${esc(t.u)}${when}${tag}</span></span>
         <span class="sum ${inc ? "pos" : ""}">${inc ? "+" : "−"}${fmt(t.a)} ₴</span></button>`;
     });
     h += `</div>`;
@@ -324,14 +340,16 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
   // ---------- завантаження ----------
   let seq = 0;
   async function load() {
-    $("mlabel").textContent = ymLabel(S.ym);
+    const ent = S.tab === "tx" && S.sort === "entered";
+    $("mlabel").textContent = ent ? "🕒 Останні внесені" : ymLabel(S.ym);
+    $("prev").style.visibility = $("next").style.visibility = ent ? "hidden" : "";
     const my = ++seq;
-    const key = `${S.tab}_${S.ym}_${S.who}`;
+    const key = ent ? `tx_entered_${S.who}` : `${S.tab}_${S.ym}_${S.who}`;
     const cached = store.get(key);
     if (S.tab === "ov") { cached ? renderOverview(cached) : skeleton($("pg-ov")); }
     else { if (cached) { S.tx = cached; renderTx(); } else skeleton($("txlist")); }
     try {
-      const data = await call(S.tab === "ov" ? "overview" : "tx", { ym: S.ym, who: S.who });
+      const data = await call(S.tab === "ov" ? "overview" : "tx", { ym: S.ym, who: S.who, sort: ent ? "entered" : "date" });
       if (my !== seq) return;
       store.set(key, data);
       if (S.tab === "ov") renderOverview(data); else { S.tx = data; renderTx(); }
@@ -387,6 +405,7 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     $("famount").value = t ? String(t.a).replace(".", ",") : "";
     $("fdesc").value = t ? t.t : "";
     $("fdate").value = t ? t.d.slice(0, 10) : todayStr();
+    $("fentered").textContent = t && t.e ? `Внесено: ${t.e.slice(8, 10)}.${t.e.slice(5, 7)}.${t.e.slice(0, 4)}${t.ex ? " о " + t.e.slice(11, 16) : " (приблизно)"}` : "";
     $("fdel").classList.toggle("hidden", !t);
     $("fmore").classList.toggle("hidden", !!t);
     $("fdel").parentElement.style.gridTemplateColumns = "1fr 2fr";
@@ -568,7 +587,7 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
       income: [{ name: "Зарплата", emoji: "💼" }, { name: "Подарунок", emoji: "🎁" }, { name: "Інше", emoji: "📥" }],
     };
     const tx = [];
-    const add = (s, daysAgo, u, uid, a, c, t, k) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); tx.push({ s, r: tx.length + 2, d: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T12:00`, u, uid, a, c, t, k }); };
+    const add = (s, daysAgo, u, uid, a, c, t, k) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T12:00`; const e2 = new Date(d); if (daysAgo % 4 === 1) e2.setDate(e2.getDate() + 2); tx.push({ s, r: tx.length + 2, d: iso, e: `${e2.getFullYear()}-${String(e2.getMonth() + 1).padStart(2, "0")}-${String(e2.getDate()).padStart(2, "0")}T${String(9 + (tx.length % 12)).padStart(2, "0")}:15`, ex: true, u, uid, a, c, t, k }); };
     const ex = [["Продукти: Супермаркет", "Сільпо", 1250], ["Авто: Пальне", "WOG", 1800], ["Кафе", "Кава", 95], ["Дім: Комуналка", "Світло", 1430], ["Продукти: Фрукти", "Ринок", 340], ["Здоров'я", "Аптека", 620], ["Підписки", "Netflix", 299], ["Кафе", "Піца", 540]];
     for (let i = 0; i < 70; i++) { const e = ex[i % ex.length]; const ig = i % 3 !== 0; add("Витрати", Math.floor(i * 2.4), ig ? "Ігор" : "Катерина", ig ? "1" : "2", Math.round(e[2] * (0.7 + (i % 5) * 0.15)), e[0], e[1], "regular"); }
     add("Доходи", 2, "Ігор", "1", 34000, "Зарплата", "", "income"); add("Доходи", 5, "Катерина", "2", 28000, "Зарплата", "", "income");
@@ -582,8 +601,12 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     if (method === "me") return D.me;
     if (method === "cats") return D.cats;
     if (method === "tx") {
+      if (b.sort === "entered") {
+        const items = D.tx.filter(byWho).sort((a, c) => (a.e < c.e ? 1 : -1)).slice(0, 150);
+        return { sort: "entered", items, total: items.length };
+      }
       const items = D.tx.filter((t) => inMonth(t, b.ym) && byWho(t)).sort((a, c) => (a.d < c.d ? 1 : -1));
-      return { ym: b.ym, items, total: items.length };
+      return { sort: "date", ym: b.ym, items, total: items.length };
     }
     if (method === "overview") {
       const o = { ym: b.ym, who: b.who, income: 0, regular: 0, projects: 0, trips: 0, cats: [], big: [], months: [] };
@@ -618,7 +641,8 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     }
     if (method === "add") {
       const d = (b.date || todayStr()) + "T12:00";
-      D.tx.push({ s: b.type === "income" ? "Доходи" : "Витрати", r: D.tx.length + 2, d, u: "Ігор", uid: "1", a: parseFloat(b.amount), c: b.category, t: b.desc, k: b.type === "income" ? "income" : topCat(b.category) === "Подорожі" ? "trip" : "regular" });
+      const n = new Date(); const e = `${todayStr()}T${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+      D.tx.push({ e, ex: true, s: b.type === "income" ? "Доходи" : "Витрати", r: D.tx.length + 2, d, u: "Ігор", uid: "1", a: parseFloat(b.amount), c: b.category, t: b.desc, k: b.type === "income" ? "income" : topCat(b.category) === "Подорожі" ? "trip" : "regular" });
       return { saved: true };
     }
     const t = D.tx.find((x) => x.s === b.s && x.r === b.r);
