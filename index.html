@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Сімейний бюджет</title>
+<meta name="claude:search" content="Telegram Mini App для сімейного бюджету: огляд місяця з витратами за категоріями, графіком за пів року, окремо проєкти й подорожі, та список транзакцій з пошуком і редагуванням. Перемикач Сім'я / окрема людина, форма додавання витрати чи доходу. Мобільний інтерфейс у стилі Telegram.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg: var(--tg-theme-secondary-bg-color, #f2f3f6);
+  --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+  --text: var(--tg-theme-text-color, #111827);
+  --hint: var(--tg-theme-hint-color, #5b6472);
+  --accent: var(--tg-theme-button-color, #1d6fb8);
+  --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --link: var(--tg-theme-link-color, #1d6fb8);
+  --danger: var(--tg-theme-destructive-text-color, #c62828);
+  --line: color-mix(in srgb, var(--hint) 22%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 14%, var(--card));
+  --good: #1f8a3a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 110px}
+.seg{display:flex;gap:4px;background:var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;height:36px;font-weight:500;color:var(--hint)}
+.seg button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.month{display:flex;align-items:center;justify-content:space-between;margin:8px 0 4px}
+.month b{font-size:17px}
+.icon-btn{width:44px;height:44px;border:0;background:transparent;color:var(--link);display:flex;align-items:center;justify-content:center;border-radius:12px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-top:12px}
+.card h3{margin:0 0 12px;font-size:15px}
+.muted{color:var(--hint);font-size:13px}
+.big{font-size:30px;font-weight:700;letter-spacing:-.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pill{border-radius:12px;padding:10px 12px;background:var(--soft)}
+.pill .v{font-weight:600;font-size:17px}
+.neg{color:var(--danger)} .pos{color:var(--good)}
+.cat{margin-bottom:12px}
+.cat:last-child{margin-bottom:0}
+.cat .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.chart{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:140px}
+.chart .col{display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end;height:100%}
+.chart .b{width:100%;border-radius:6px 6px 2px 2px;background:color-mix(in srgb,var(--accent) 35%,var(--card));min-height:2px}
+.chart .b.cur{background:var(--accent)}
+.chart small{font-size:11px;color:var(--hint)}
+.list .day{font-size:12px;font-weight:600;color:var(--hint);text-transform:uppercase;margin:14px 4px 6px}
+.tx{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--card);border:0;width:100%;text-align:left}
+.group{border-radius:14px;overflow:hidden}
+.group .tx+.tx{border-top:1px solid var(--line)}
+.tx .ic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.tx .mid{flex:1;min-width:0}
+.tx .t1{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t2{font-size:12px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .sum{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--hint);margin-left:4px}
+.search{display:flex;align-items:center;gap:8px;height:42px;background:var(--card);border-radius:12px;padding:0 12px;color:var(--hint);margin-top:10px}
+.search input{border:0;outline:none;background:transparent;flex:1;color:var(--text)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips button{border:0;border-radius:16px;padding:7px 12px;background:var(--card);white-space:nowrap;font-size:13px}
+.chips button.on{background:var(--accent);color:var(--accent-text)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;background:transparent;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--hint)}
+.tabs button.on{color:var(--link);font-weight:600}
+.fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));height:50px;padding:0 20px;border:0;border-radius:25px;background:var(--accent);color:var(--accent-text);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.22);display:flex;align-items:center;gap:6px}
+.empty{text-align:center;color:var(--hint);padding:30px 10px}
+.skel{height:14px;border-radius:7px;background:var(--line);margin:10px 0;animation:pulse 1.2s infinite ease-in-out}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--card);border-radius:20px 20px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));z-index:11;display:none;max-width:560px;margin:0 auto}
+.open .overlay,.open .sheet{display:block}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet h2{font-size:18px;margin:0 0 12px}
+label.f{display:block;font-size:13px;color:var(--hint);margin:12px 0 4px}
+.inp{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--text)}
+.amount{font-size:26px;font-weight:700;height:56px}
+.catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.catgrid button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+.catgrid button span{font-size:20px}
+.catgrid button.on{border-color:var(--accent);background:var(--soft);font-weight:600}
+.subs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.subs button{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:6px 10px;font-size:13px}
+.subs button.on{border-color:var(--accent);background:var(--soft);font-weight:600}
+.actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
+.btn{height:50px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-text);font-weight:600}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--danger)}
+.btn:disabled{opacity:.55}
+.toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:rgba(20,20,20,.9);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;display:none;max-width:90%;text-align:center}
+.demo{background:#fff4d6;color:#6b4e00;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:8px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="demo" class="demo hidden">Демо-режим: показано приклад даних. У Telegram тут будуть ваші справжні цифри.</div>
+  <div class="seg" id="who"></div>
+  <div class="month">
+    <button class="icon-btn" id="prev" aria-label="Попередній місяць"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <b id="mlabel">…</b>
+    <button class="icon-btn" id="next" aria-label="Наступний місяць"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <section id="pg-ov"></section>
+  <section id="pg-tx" class="hidden">
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Пошук за описом чи категорією" aria-label="Пошук"></label>
+    <div class="chips" id="filters"></div>
+    <div class="list" id="txlist"></div>
+  </section>
+</div>
+
+<button class="fab" id="fab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Додати</button>
+<nav class="tabs">
+  <button id="tab-ov" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Огляд</button>
+  <button id="tab-tx"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Транзакції</button>
+</nav>
+
+<div id="modal">
+  <div class="overlay" id="overlay"></div>
+  <form class="sheet" id="sheet" autocomplete="off">
+    <div class="grab"></div>
+    <h2 id="ftitle">Нова витрата</h2>
+    <div class="seg" id="ftype"><button type="button" data-t="expense" class="on">Витрата</button><button type="button" data-t="income">Дохід</button></div>
+    <label class="f" for="famount">Сума, ₴</label>
+    <input class="inp amount" id="famount" inputmode="decimal" placeholder="0">
+    <label class="f">Категорія</label>
+    <div class="catgrid" id="fcats"></div>
+    <div class="subs" id="fsubs"></div>
+    <label class="f" for="fdesc">Опис</label>
+    <input class="inp" id="fdesc" placeholder="Сільпо, кава, пальне…" maxlength="200">
+    <label class="f" for="fdate">Дата</label>
+    <input class="inp" id="fdate" type="date">
+    <div class="actions">
+      <button type="button" class="btn ghost" id="fdel">Видалити</button>
+      <button type="submit" class="btn" id="fsave">Зберегти</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const params = new URLSearchParams(location.search);
+  const API = params.get("api") || "";
+  const INIT = tg && tg.initData ? tg.initData : "";
+  const DEMO = !API || !INIT || params.get("demo") === "1";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Math.round(n).toLocaleString("uk-UA").replace(/,/g, " ");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem("fa_" + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem("fa_" + k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+  if (DEMO) $("demo").classList.remove("hidden");
+
+  // ---------- API ----------
+  async function call(method, body) {
+    if (DEMO) return demoApi(method, body || {});
+    const url = `${API}?api=${encodeURIComponent(method)}&init=${encodeURIComponent(INIT)}&body=${encodeURIComponent(JSON.stringify(body || {}))}`;
+    const res = await fetch(url, { redirect: "follow" });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "error");
+    return json.data;
+  }
+  const ERR = {
+    bad_signature: "Не вдалося підтвердити вхід. Закрий і відкрий застосунок знову.",
+    expired: "Сесія застаріла. Закрий і відкрий застосунок знову.",
+    forbidden: "Немає доступу для цього акаунта.",
+    changed: "Запис уже змінили в таблиці — оновлюю список.",
+    bad_amount: "Перевір суму.",
+  };
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => (t.style.display = "none"), 2600);
+  }
+  function errText(e) { return ERR[e && e.message] || "Помилка зв'язку. Спробуй ще раз."; }
+
+  // ---------- стан ----------
+  const now = new Date();
+  const S = {
+    me: null, family: [], cats: null, catEmoji: {},
+    who: store.get("who") || "f",
+    ym: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+    tab: "ov", filter: "all", q: "", ov: null, tx: null,
+  };
+  const ymShift = (ym, d) => { const [y, m] = ym.split("-").map(Number); const x = new Date(y, m - 1 + d, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; };
+  const MONTHS = ["Січень","Лютий","Березень","Квітень","Травень","Червень","Липень","Серпень","Вересень","Жовтень","Листопад","Грудень"];
+  const MON_SHORT = ["січ","лют","бер","кві","тра","чер","лип","сер","вер","жов","лис","гру"];
+  const ymLabel = (ym) => { const [y, m] = ym.split("-").map(Number); return `${MONTHS[m - 1]} ${y}`; };
+
+  function renderWho() {
+    const opts = [["f", "Сім'я"]].concat(S.family.map((u) => [u.id, u.id === (S.me && S.me.id) ? `${u.name} (я)` : u.name]));
+    $("who").innerHTML = opts.map(([id, name]) => `<button type="button" data-id="${esc(id)}" class="${S.who === id ? "on" : ""}">${esc(name)}</button>`).join("");
+  }
+  $("who").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    S.who = b.dataset.id; store.set("who", S.who); renderWho(); load();
+  });
+  $("prev").onclick = () => { S.ym = ymShift(S.ym, -1); load(); };
+  $("next").onclick = () => { S.ym = ymShift(S.ym, 1); load(); };
+  function setTab(t) {
+    S.tab = t;
+    $("tab-ov").classList.toggle("on", t === "ov");
+    $("tab-tx").classList.toggle("on", t === "tx");
+    $("pg-ov").classList.toggle("hidden", t !== "ov");
+    $("pg-tx").classList.toggle("hidden", t !== "tx");
+    load();
+  }
+  $("tab-ov").onclick = () => setTab("ov");
+  $("tab-tx").onclick = () => setTab("tx");
+
+  // ---------- 📊 огляд ----------
+  function skeleton(el) { el.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="width:70%;height:28px"></div><div class="skel"></div><div class="skel" style="width:85%"></div></div>`; }
+  function renderOverview(o) {
+    const left = o.income - o.regular;
+    const max = Math.max(1, ...o.cats.map((c) => c.amount));
+    const mmax = Math.max(1, ...o.months.map((m) => m.regular));
+    let h = `<div class="card">
+      <div class="muted">🏠 Звичайні витрати за місяць</div>
+      <div class="big">${fmt(o.regular)} ₴</div>
+      <div class="grid2">
+        <div class="pill"><div class="muted">Дохід</div><div class="v pos">${fmt(o.income)} ₴</div></div>
+        <div class="pill"><div class="muted">Залишок</div><div class="v ${left < 0 ? "neg" : ""}">${fmt(left)} ₴</div></div>
+      </div></div>`;
+    h += `<div class="card"><h3>За категоріями</h3>` + (o.cats.length ? o.cats.map((c) => `
+      <div class="cat"><div class="row"><span>${esc(c.emoji)} ${esc(c.name)}</span><span><b>${fmt(c.amount)} ₴</b> <span class="muted">· ${o.regular ? Math.round(c.amount / o.regular * 100) : 0}%</span></span></div>
+      <div class="bar"><i style="width:${Math.max(2, c.amount / max * 100)}%"></i></div></div>`).join("") : `<div class="empty">Витрат за цей місяць немає</div>`) + `</div>`;
+    h += `<div class="card"><h3>Звичайні витрати: 6 місяців</h3><div class="chart">` + o.months.map((m) => {
+      const mo = Number(m.ym.slice(5)) - 1;
+      return `<div class="col"><small>${m.regular ? (m.regular / 1000).toFixed(1).replace(".", ",") : "0"}</small><div class="b ${m.ym === o.ym ? "cur" : ""}" style="height:${Math.round(m.regular / mmax * 100)}px"></div><small>${MON_SHORT[mo]}</small></div>`;
+    }).join("") + `</div><div class="muted" style="margin-top:8px">тис. ₴</div></div>`;
+    if (o.projects + o.trips > 0) {
+      h += `<div class="card"><h3>🏗️ Проєкти і ✈️ подорожі <span class="muted">— окремо</span></h3>` +
+        o.big.map((b) => `<div class="cat"><div class="row"><span>${esc(b.name)}</span><b>${fmt(b.amount)} ₴</b></div></div>`).join("") +
+        `<div class="muted" style="margin-top:6px">Усі витрати разом: ${fmt(o.regular + o.projects + o.trips)} ₴ · баланс з усім: ${fmt(o.income - o.regular - o.projects - o.trips)} ₴</div></div>`;
+    }
+    $("pg-ov").innerHTML = h;
+  }
+
+  // ---------- 📜 транзакції ----------
+  const FILTERS = [["all", "Усі"], ["regular", "Витрати"], ["income", "Доходи"], ["big", "Проєкти й подорожі"]];
+  $("filters").innerHTML = FILTERS.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === "all" ? "on" : ""}">${l}</button>`).join("");
+  $("filters").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    S.filter = b.dataset.k;
+    [...$("filters").children].forEach((x) => x.classList.toggle("on", x === b));
+    renderTx();
+  });
+  $("q").addEventListener("input", (e) => { S.q = e.target.value.trim().toLowerCase(); renderTx(); });
+  function topCat(c) { return String(c || "").split(":")[0].trim(); }
+  function renderTx() {
+    if (!S.tx) return;
+    let items = S.tx.items.filter((t) =>
+      S.filter === "all" ? true : S.filter === "big" ? t.k === "project" || t.k === "trip" : t.k === S.filter);
+    if (S.q) items = items.filter((t) => (t.t + " " + t.c + " " + t.u).toLowerCase().indexOf(S.q) !== -1);
+    if (!items.length) { $("txlist").innerHTML = `<div class="empty">Нічого не знайдено</div>`; return; }
+    let h = "", day = "";
+    items.forEach((t, i) => {
+      const d = t.d.slice(0, 10);
+      if (d !== day) {
+        if (day) h += `</div>`;
+        const dd = new Date(d + "T12:00");
+        h += `<div class="day">${dd.getDate()} ${MON_SHORT[dd.getMonth()]}, ${["нд","пн","вт","ср","чт","пт","сб"][dd.getDay()]}</div><div class="group">`;
+        day = d;
+      }
+      const inc = t.k === "income";
+      const icon = inc ? "💰" : S.catEmoji[topCat(t.c)] || "📦";
+      const tag = t.k === "project" ? `<span class="tag">проєкт</span>` : t.k === "trip" ? `<span class="tag">подорож</span>` : "";
+      h += `<button type="button" class="tx" data-i="${S.tx.items.indexOf(t)}">
+        <span class="ic" aria-hidden="true">${icon}</span>
+        <span class="mid"><span class="t1">${esc(t.t || t.c)}</span><span class="t2">${esc(t.c)} · ${esc(t.u)}${tag}</span></span>
+        <span class="sum ${inc ? "pos" : ""}">${inc ? "+" : "−"}${fmt(t.a)} ₴</span></button>`;
+    });
+    h += `</div>`;
+    if (S.tx.total > S.tx.items.length) h += `<div class="empty">Показано ${S.tx.items.length} з ${S.tx.total}</div>`;
+    $("txlist").innerHTML = h;
+  }
+  $("txlist").addEventListener("click", (e) => {
+    const b = e.target.closest(".tx"); if (!b) return;
+    openForm(S.tx.items[Number(b.dataset.i)]);
+  });
+
+  // ---------- завантаження ----------
+  let seq = 0;
+  async function load() {
+    $("mlabel").textContent = ymLabel(S.ym);
+    const my = ++seq;
+    const key = `${S.tab}_${S.ym}_${S.who}`;
+    const cached = store.get(key);
+    if (S.tab === "ov") { cached ? renderOverview(cached) : skeleton($("pg-ov")); }
+    else { if (cached) { S.tx = cached; renderTx(); } else skeleton($("txlist")); }
+    try {
+      const data = await call(S.tab === "ov" ? "overview" : "tx", { ym: S.ym, who: S.who });
+      if (my !== seq) return;
+      store.set(key, data);
+      if (S.tab === "ov") renderOverview(data); else { S.tx = data; renderTx(); }
+    } catch (e) {
+      if (my !== seq) return;
+      toast(errText(e));
+      if (!cached) (S.tab === "ov" ? $("pg-ov") : $("txlist")).innerHTML = `<div class="empty">${esc(errText(e))}</div>`;
+    }
+  }
+
+  // ---------- ✍️ форма ----------
+  const F = { type: "expense", top: "", cat: "", edit: null };
+  function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  function renderCats() {
+    if (!S.cats) { $("fcats").innerHTML = `<div class="muted">Завантажую категорії…</div>`; $("fsubs").innerHTML = ""; return; }
+    const list = F.type === "income" ? S.cats.income : S.cats.expense;
+    $("fcats").innerHTML = list.map((c) => `<button type="button" data-n="${esc(c.name)}" class="${F.top === c.name ? "on" : ""}"><span aria-hidden="true">${esc(c.emoji)}</span>${esc(c.name)}</button>`).join("");
+    const top = F.type === "expense" ? list.find((c) => c.name === F.top) : null;
+    $("fsubs").innerHTML = top && top.subs && top.subs.length
+      ? top.subs.map((s) => `<button type="button" data-v="${esc(s.value)}" class="${F.cat === s.value ? "on" : ""}">${esc(s.label)}</button>`).join("")
+      : (F.cat && F.cat !== F.top && F.type === "expense" ? `<button type="button" class="on" data-v="${esc(F.cat)}">${esc(F.cat)}</button>` : "");
+  }
+  $("fcats").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    F.top = b.dataset.n; F.cat = F.top; renderCats();
+  });
+  $("fsubs").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    F.cat = F.cat === b.dataset.v ? F.top : b.dataset.v; renderCats();
+  });
+  $("ftype").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || F.edit) return;
+    F.type = b.dataset.t; F.top = ""; F.cat = "";
+    [...$("ftype").children].forEach((x) => x.classList.toggle("on", x === b));
+    $("ftitle").textContent = F.type === "income" ? "Новий дохід" : "Нова витрата";
+    renderCats();
+  });
+  function openForm(t) {
+    F.edit = t || null;
+    F.type = t ? (t.k === "income" ? "income" : "expense") : "expense";
+    F.cat = t ? t.c : ""; F.top = t ? topCat(t.c) : "";
+    [...$("ftype").children].forEach((x) => x.classList.toggle("on", x.dataset.t === F.type));
+    $("ftype").classList.toggle("hidden", !!t);
+    $("ftitle").textContent = t ? (t.k === "income" ? "Редагувати дохід" : "Редагувати витрату") : "Нова витрата";
+    $("famount").value = t ? String(t.a).replace(".", ",") : "";
+    $("fdesc").value = t ? t.t : "";
+    $("fdate").value = t ? t.d.slice(0, 10) : todayStr();
+    $("fdel").classList.toggle("hidden", !t);
+    $("fdel").parentElement.style.gridTemplateColumns = t ? "1fr 2fr" : "1fr";
+    renderCats();
+    $("modal").classList.add("open");
+    if (tg && tg.BackButton) { tg.BackButton.show(); }
+    if (!t) setTimeout(() => $("famount").focus(), 150);
+  }
+  function closeForm() {
+    $("modal").classList.remove("open");
+    if (tg && tg.BackButton) tg.BackButton.hide();
+  }
+  $("overlay").onclick = closeForm;
+  if (tg && tg.BackButton) tg.BackButton.onClick(closeForm);
+  $("fab").onclick = () => openForm(null);
+  $("sheet").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const amount = $("famount").value.replace(/\s/g, "").replace(",", ".");
+    if (!(parseFloat(amount) > 0)) { toast("Введи суму"); $("famount").focus(); return; }
+    if (!F.cat) { toast("Обери категорію"); return; }
+    const body = { amount: amount, category: F.cat, desc: $("fdesc").value.trim(), date: $("fdate").value };
+    $("fsave").disabled = true;
+    try {
+      if (F.edit) await call("edit", Object.assign(body, { s: F.edit.s, r: F.edit.r, orig: { a: F.edit.a, c: F.edit.c, t: F.edit.t } }));
+      else await call("add", Object.assign(body, { type: F.type }));
+      haptic("success");
+      toast(F.edit ? "Збережено ✅" : `Записано ✅ ${fmt(parseFloat(amount))} ₴`);
+      closeForm();
+      load();
+    } catch (err) {
+      haptic("error");
+      toast(errText(err));
+      if (err.message === "changed") { closeForm(); load(); }
+    } finally { $("fsave").disabled = false; }
+  });
+  // Видалення — друге натискання підтверджує (без системних діалогів)
+  $("fdel").onclick = () => {
+    if (!F.edit) return;
+    const b = $("fdel");
+    if (b.dataset.sure === "1") { b.dataset.sure = ""; b.textContent = "Видалити"; doDelete(); return; }
+    b.dataset.sure = "1"; b.textContent = "Точно?";
+    clearTimeout(b._t); b._t = setTimeout(() => { b.dataset.sure = ""; b.textContent = "Видалити"; }, 3000);
+  };
+  async function doDelete() {
+    try {
+      await call("del", { s: F.edit.s, r: F.edit.r, orig: { a: F.edit.a, c: F.edit.c, t: F.edit.t } });
+      haptic("success"); toast("Видалено"); closeForm(); load();
+    } catch (err) { haptic("error"); toast(errText(err)); if (err.message === "changed") { closeForm(); load(); } }
+  }
+
+  // ---------- старт ----------
+  (async function start() {
+    const me = store.get("me");
+    if (me) { S.me = me; S.family = me.family; renderWho(); }
+    load();
+    try {
+      const fresh = await call("me");
+      S.me = fresh; S.family = fresh.family; store.set("me", fresh); renderWho();
+    } catch (e) { toast(errText(e)); }
+    try {
+      S.cats = store.get("cats");
+      const c = await call("cats");
+      S.cats = c; store.set("cats", c);
+    } catch (e) {}
+    if (S.cats) S.cats.expense.forEach((c) => (S.catEmoji[c.name] = c.emoji));
+    if (S.tab === "tx") renderTx();
+    renderCats();
+  })();
+
+  // ---------- демо-дані (без Telegram) ----------
+  function demoApi(method, b) {
+    const D = demoApi.db || (demoApi.db = makeDemo());
+    return new Promise((res, rej) => setTimeout(() => {
+      try { res(demoRoute(D, method, b)); } catch (e) { rej(e); }
+    }, 250));
+  }
+  function makeDemo() {
+    const cats = {
+      expense: [
+        { name: "Продукти", emoji: "🥬", subs: [{ label: "🍎 Фрукти", value: "Продукти: Фрукти" }, { label: "🥦 Овочі", value: "Продукти: Овочі" }, { label: "🛒 Супермаркет", value: "Продукти: Супермаркет" }] },
+        { name: "Авто", emoji: "🚗", subs: [{ label: "⛽ Пальне", value: "Авто: Пальне" }, { label: "🔧 ТО/ремонт", value: "Авто: ТО/ремонт авто" }] },
+        { name: "Дім", emoji: "🏠", subs: [{ label: "💡 Комуналка", value: "Дім: Комуналка" }] },
+        { name: "Кафе", emoji: "☕", subs: [] },
+        { name: "Здоров'я", emoji: "💊", subs: [] },
+        { name: "Підписки", emoji: "🔁", subs: [] },
+        { name: "Подорожі", emoji: "✈️", subs: [] },
+        { name: "Інше", emoji: "📦", subs: [] },
+      ],
+      income: [{ name: "Зарплата", emoji: "💼" }, { name: "Подарунок", emoji: "🎁" }, { name: "Інше", emoji: "📥" }],
+    };
+    const tx = [];
+    const add = (s, daysAgo, u, uid, a, c, t, k) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); tx.push({ s, r: tx.length + 2, d: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T12:00`, u, uid, a, c, t, k }); };
+    const ex = [["Продукти: Супермаркет", "Сільпо", 1250], ["Авто: Пальне", "WOG", 1800], ["Кафе", "Кава", 95], ["Дім: Комуналка", "Світло", 1430], ["Продукти: Фрукти", "Ринок", 340], ["Здоров'я", "Аптека", 620], ["Підписки", "Netflix", 299], ["Кафе", "Піца", 540]];
+    for (let i = 0; i < 70; i++) { const e = ex[i % ex.length]; const ig = i % 3 !== 0; add("Витрати", Math.floor(i * 2.4), ig ? "Ігор" : "Катерина", ig ? "1" : "2", Math.round(e[2] * (0.7 + (i % 5) * 0.15)), e[0], e[1], "regular"); }
+    add("Доходи", 2, "Ігор", "1", 34000, "Зарплата", "", "income"); add("Доходи", 5, "Катерина", "2", 28000, "Зарплата", "", "income");
+    add("Доходи", 33, "Ігор", "1", 34000, "Зарплата", "", "income"); add("Доходи", 36, "Катерина", "2", 28000, "Зарплата", "", "income");
+    add("Подорож - Карпати", 9, "Катерина", "2", 7000, "Подорожі: Житло", "Готель", "trip");
+    return { cats, tx, me: { id: "1", name: "Ігор", family: [{ id: "1", name: "Ігор" }, { id: "2", name: "Катерина" }] } };
+  }
+  function demoRoute(D, method, b) {
+    const inMonth = (t, ym) => t.d.slice(0, 7) === ym;
+    const byWho = (t) => !b.who || b.who === "f" || t.uid === b.who;
+    if (method === "me") return D.me;
+    if (method === "cats") return D.cats;
+    if (method === "tx") {
+      const items = D.tx.filter((t) => inMonth(t, b.ym) && byWho(t)).sort((a, c) => (a.d < c.d ? 1 : -1));
+      return { ym: b.ym, items, total: items.length };
+    }
+    if (method === "overview") {
+      const o = { ym: b.ym, who: b.who, income: 0, regular: 0, projects: 0, trips: 0, cats: [], big: [], months: [] };
+      const cats = {}, big = {};
+      D.tx.filter((t) => inMonth(t, b.ym) && byWho(t)).forEach((t) => {
+        if (t.k === "income") o.income += t.a;
+        else if (t.k === "regular") { o.regular += t.a; const c = topCat(t.c); cats[c] = (cats[c] || 0) + t.a; }
+        else { o.trips += t.a; big[t.s] = (big[t.s] || 0) + t.a; }
+      });
+      o.cats = Object.keys(cats).sort((a, c) => cats[c] - cats[a]).map((n) => ({ name: n, emoji: (D.cats.expense.find((x) => x.name === n) || {}).emoji || "📦", amount: cats[n] }));
+      o.big = Object.keys(big).map((k) => ({ kind: "trip", name: "✈️ " + k.replace("Подорож - ", ""), amount: big[k] }));
+      for (let i = 5; i >= 0; i--) {
+        const ym = ymShift(b.ym, -i);
+        const reg = D.tx.filter((t) => inMonth(t, ym) && byWho(t) && t.k === "regular").reduce((s, t) => s + t.a, 0);
+        o.months.push({ ym, regular: reg || (i > 2 ? Math.round(30000 + i * 2100) : 0), income: 0 });
+      }
+      return o;
+    }
+    if (method === "add") {
+      const d = (b.date || todayStr()) + "T12:00";
+      D.tx.push({ s: b.type === "income" ? "Доходи" : "Витрати", r: D.tx.length + 2, d, u: "Ігор", uid: "1", a: parseFloat(b.amount), c: b.category, t: b.desc, k: b.type === "income" ? "income" : topCat(b.category) === "Подорожі" ? "trip" : "regular" });
+      return { saved: true };
+    }
+    const t = D.tx.find((x) => x.s === b.s && x.r === b.r);
+    if (!t) throw new Error("changed");
+    if (method === "edit") { Object.assign(t, { a: parseFloat(b.amount), c: b.category, t: b.desc, d: (b.date || t.d.slice(0, 10)) + "T12:00" }); return { saved: true }; }
+    if (method === "del") { D.tx.splice(D.tx.indexOf(t), 1); return { deleted: true }; }
+    throw new Error("unknown_method");
+  }
+})();
+</script>
+</body>
+</html>
