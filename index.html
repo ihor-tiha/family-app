@@ -104,6 +104,40 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
 .qrow .qx{width:36px;height:36px;border:0;background:transparent;color:var(--hint);font-size:18px;border-radius:10px}
 .qrow select{grid-column:1/-1;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:0 8px;width:100%}
 .qrow .qs{grid-column:1/-1;font-size:12px;color:var(--hint)}
+.tdhead{font-size:20px;font-weight:700;margin:4px 2px 2px}
+.trow{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;background:var(--card);width:100%}
+.group .trow+.trow{border-top:1px solid var(--line)}
+.chk{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--hint) 60%,transparent);background:transparent;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;padding:0;margin-top:1px}
+.chk.on{background:var(--good);border-color:var(--good)}
+.chk.sk{background:var(--line);border-color:transparent;color:var(--hint)}
+.chk.p1{border-color:#d93025}.chk.p2{border-color:#e8710a}.chk.p3{border-color:#1a73e8}
+.tbody{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:0;display:flex;flex-direction:column;gap:3px}
+.tbody .t1{font-weight:500;overflow-wrap:anywhere;line-height:1.3}
+.tbody .t2{font-size:12.5px;color:var(--hint);overflow-wrap:anywhere}
+.done .t1{text-decoration:line-through;color:var(--hint)}
+.od{color:var(--danger)}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:var(--good);border-radius:4px}
+.dcard{padding:0;overflow:hidden}
+.dcard .dh{padding:16px 16px 10px}
+.dcard .trow{border-top:1px solid var(--line)}
+.linkbtn{border:0;background:transparent;color:var(--link);font-weight:600;padding:8px 0;font-size:14px}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:8px 16px;border-top:1px solid var(--line);font-size:14px}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select.inp{appearance:auto}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.tile{border:0;background:var(--card);border-radius:16px;padding:18px 14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:96px}
+.tile b{font-size:16px}.tile span{font-size:26px}.tile small{color:var(--hint);font-size:12.5px}
+.backbar{display:flex;align-items:center;gap:6px;margin:2px 0 4px}
+.backbar button{border:0;background:transparent;color:var(--link);font-weight:600;font-size:15px;padding:8px 4px}
+.badge{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:8px;background:var(--line);color:var(--hint);margin-left:4px;white-space:nowrap}
+.b-red{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.b-or{background:#fdebd0;color:#8a4b00}.b-gr{background:#dff3e4;color:#1f6b2c}
+.addrow{display:flex;gap:8px;margin-top:12px}
+.addrow input{flex:1}
+.addrow .btn{height:46px;padding:0 18px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+.sec{font-size:12px;font-weight:600;color:var(--hint);text-transform:uppercase;margin:18px 6px 8px}
 .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:rgba(20,20,20,.9);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;display:none;max-width:90%;text-align:center}
 .demo{background:#fff4d6;color:#6b4e00;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:8px}
 .hidden{display:none!important}
@@ -119,6 +153,21 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     <button class="icon-btn" id="next" aria-label="Наступний місяць"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
   <section id="pg-ov"></section>
+  <section id="pg-td" class="hidden">
+    <div class="tdhead" id="tdtitle">Справи</div>
+    <div class="chips" id="tdviews"></div>
+    <div class="row2" style="margin-top:6px">
+      <div class="seg" id="tdscope" style="flex:1;min-width:180px"><button type="button" data-s="m" class="on">👤 Мої</button><button type="button" data-s="f">👥 Сім'я</button></div>
+      <select class="inp" id="tdlist" aria-label="Список" style="flex:1;min-width:140px;height:42px"></select>
+    </div>
+    <div id="tdbody"></div>
+  </section>
+  <section id="pg-sh" class="hidden">
+    <div class="seg" id="shtype" style="margin-top:4px"><button type="button" data-t="shopping" class="on">🛒 Покупки</button><button type="button" data-t="installments">💳 Частинами</button></div>
+    <div class="addrow"><input class="inp" id="shinput" placeholder="молоко, хліб, яйця…" aria-label="Новий товар"><button type="button" class="btn" id="shadd">Додати</button></div>
+    <div id="shbody"></div>
+  </section>
+  <section id="pg-mo" class="hidden"><div id="mobody"></div></section>
   <section id="pg-tx" class="hidden">
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Пошук за описом чи категорією" aria-label="Пошук"></label>
     <div class="chips" id="sorts"></div>
@@ -130,7 +179,10 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
 <button class="fab" id="fab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Додати</button>
 <nav class="tabs">
   <button id="tab-ov" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Огляд</button>
+  <button id="tab-td"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>Справи</button>
+  <button id="tab-sh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.5 11h-11zM9 8V6a3 3 0 016 0v2"/></svg>Покупки</button>
   <button id="tab-tx"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Транзакції</button>
+  <button id="tab-mo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Ще</button>
 </nav>
 
 <div id="modal">
@@ -171,6 +223,56 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     </div>
     <div class="count" id="fcount" aria-live="polite"></div>
     </div>
+  </form>
+</div>
+<div id="tmodal">
+  <div class="overlay" id="toverlay"></div>
+  <form class="sheet" id="tsheet" autocomplete="off">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h2 id="ttitle" style="margin:0">Нова справа</h2><button type="button" class="icon-btn" id="tclose" aria-label="Закрити" style="color:var(--hint)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="f">Для кого</label>
+    <div class="seg" id="twho"></div>
+    <div id="tadd">
+      <label class="f" for="ttext">Що зробити (кожна справа з нового рядка)</label>
+      <textarea class="inp" id="ttext" placeholder="Купити фільтр завтра о 18:00&#10;Подзвонити в ЖЕК пт !1&#10;Полити квіти кожні 3 дні"></textarea>
+      <div class="hint" id="thint">Можна одразу з деталями: сьогодні, завтра, пн…нд, 15.01, о 9, о 18:30 · щодня, по буднях, щотижня, кожні N днів · !1 !2 !3</div>
+      <label class="f" for="tlistadd">Список</label>
+      <select class="inp" id="tlistadd"></select>
+    </div>
+    <div id="tedit" class="hidden">
+      <label class="f" for="tname">Назва</label>
+      <input class="inp" id="tname" maxlength="200">
+      <div class="grid2" style="margin-top:0">
+        <div><label class="f" for="tdue">Дата</label><input class="inp" id="tdue" type="date"></div>
+        <div><label class="f" for="ttime">Час</label><input class="inp" id="ttime" type="time"></div>
+      </div>
+      <div class="grid2" style="margin-top:0">
+        <div><label class="f" for="trepeat">Повтор</label><select class="inp" id="trepeat"></select></div>
+        <div><label class="f" for="tlistedit">Список</label><select class="inp" id="tlistedit"></select></div>
+      </div>
+      <label class="f">Пріоритет</label>
+      <div class="seg" id="tprio"><button type="button" data-p="4" class="on">—</button><button type="button" data-p="1">🔴 1</button><button type="button" data-p="2">🟠 2</button><button type="button" data-p="3">🔵 3</button></div>
+      <label class="f" for="tnote">Нотатка</label>
+      <input class="inp" id="tnote" maxlength="500">
+      <div class="hint" id="tmeta"></div>
+      <div class="grid2" style="margin-top:14px">
+        <button type="button" class="btn ghost2" id="tdonebtn">✅ Виконано</button>
+        <button type="button" class="btn ghost2" id="tskipbtn">⏭ Пропустити сьогодні</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="tdel">Видалити</button>
+      <button type="submit" class="btn" id="tsave">Додати</button>
+    </div>
+  </form>
+</div>
+<div id="gmodal">
+  <div class="overlay" id="goverlay"></div>
+  <form class="sheet" id="gsheet" autocomplete="off">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h2 id="gtitle" style="margin:0"></h2><button type="button" class="icon-btn" id="gclose" aria-label="Закрити" style="color:var(--hint)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="gbody"></div>
+    <div id="gactions" style="display:flex;flex-direction:column;gap:10px;margin-top:16px"></div>
   </form>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -214,6 +316,10 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     rate_unavailable: "Не вдалося отримати курс НБУ. Введи суму в гривнях або спробуй пізніше.",
     not_found: "Не знайдено — можливо, вже змінили. Оновлюю.",
     no_category: "Не в усіх рядків є категорія.",
+    not_found_todo: "Справу не знайдено.",
+    already_paid: "Цей період уже оплачено.",
+    not_enough: "У фонді немає стільки коштів.",
+    bad_list: "Невідомий список.",
     empty: "Немає що записати.",
   };
   function toast(msg) {
@@ -250,14 +356,23 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
   $("next").onclick = () => { S.ym = ymShift(S.ym, 1); load(); };
   function setTab(t) {
     S.tab = t;
-    $("tab-ov").classList.toggle("on", t === "ov");
-    $("tab-tx").classList.toggle("on", t === "tx");
-    $("pg-ov").classList.toggle("hidden", t !== "ov");
-    $("pg-tx").classList.toggle("hidden", t !== "tx");
-    load();
+    store.set("tab", t);
+    ["ov", "tx", "td", "sh", "mo"].forEach((k) => {
+      $("tab-" + k).classList.toggle("on", t === k);
+      $("pg-" + k).classList.toggle("hidden", t !== k);
+    });
+    const budget = t === "ov" || t === "tx";
+    $("who").classList.toggle("hidden", !budget);
+    document.querySelector(".month").classList.toggle("hidden", !budget);
+    $("fab").classList.toggle("hidden", t === "sh" || t === "mo");
+    $("fab").lastChild.textContent = t === "td" ? "Справа" : "Додати";
+    if (t === "td") loadTodos(); else if (t === "sh") loadLists(); else if (t === "mo") renderMore(); else load();
   }
   $("tab-ov").onclick = () => setTab("ov");
   $("tab-tx").onclick = () => setTab("tx");
+  $("tab-td").onclick = () => setTab("td");
+  $("tab-sh").onclick = () => setTab("sh");
+  $("tab-mo").onclick = () => { MO.page = ""; setTab("mo"); };
 
   // ---------- 📊 огляд ----------
   function skeleton(el) { el.innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="width:70%;height:28px"></div><div class="skel"></div><div class="skel" style="width:85%"></div></div>`; }
@@ -347,6 +462,9 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
   // ---------- завантаження ----------
   let seq = 0;
   async function load() {
+    if (S.tab === "td") return loadTodos();
+    if (S.tab === "sh") return loadLists();
+    if (S.tab === "mo") return renderMore();
     const ent = S.tab === "tx" && S.sort === "entered";
     $("mlabel").textContent = ent ? "🕒 Останні внесені" : ymLabel(S.ym);
     $("prev").style.visibility = $("next").style.visibility = ent ? "hidden" : "";
@@ -474,8 +592,8 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
   }
   $("overlay").onclick = closeForm;
   $("fclose").onclick = closeForm;
-  if (tg && tg.BackButton) tg.BackButton.onClick(closeForm);
-  $("fab").onclick = () => openForm(null);
+  if (tg && tg.BackButton) tg.BackButton.onClick(() => { closeForm(); closeTodoForm(); gclose(); });
+  $("fab").onclick = () => (S.tab === "td" ? openTodoForm(null) : openForm(null));
   $("fmore").onclick = () => saveSingle(true);
   $("sheet").addEventListener("submit", (e) => { e.preventDefault(); if (F.mode === "multi") return; saveSingle(false); });
   async function saveSingle(more) {
@@ -614,6 +732,436 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     } catch (err) { haptic("error"); toast(errText(err)); if (err.message === "changed") { closeForm(); load(); } }
   }
 
+  // ================= ✅ СПРАВИ =================
+  const T = { data: store.get("todos") || null, view: store.get("tdview") || "t", scope: store.get("tdscope") || "m", list: "", statsOpen: false, edit: null, who: "me", prio: 4 };
+  const TVIEWS = [["t", "📅 Сьогодні"], ["w", "🗓 7 днів"], ["n", "📥 Без дати"], ["a", "📋 Усі"], ["d", "✔️ Виконані"]];
+  const WD = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
+  const MON_GEN = ["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+  const dParse = (s) => new Date(s + "T12:00");
+  const dDiff = (a, b) => Math.round((dParse(b) - dParse(a)) / 86400000); // b - a, днів
+  function dLabel(due, today) {
+    const n = dDiff(today, due);
+    if (n === 0) return "сьогодні"; if (n === 1) return "завтра"; if (n === -1) return "вчора";
+    const d = dParse(due); return `${WD[d.getDay()]} ${d.getDate()} ${MON_GEN[d.getMonth()]}`;
+  }
+  function inScope(t) { return T.scope === "f" || t.mine; }
+  function tDetails(t, today) {
+    const p = [];
+    if (t.due) { const od = dDiff(today, t.due) < 0; p.push(`<span class="${od ? "od" : ""}">${od ? "⚠️" : "📅"} ${esc(dLabel(t.due, today))}${t.time ? " " + esc(t.time) : ""}</span>`); }
+    else if (t.time) p.push(`⏰ ${esc(t.time)}`);
+    if (t.repeat) p.push(`🔁 ${esc(t.repeatLabel)}`);
+    if (!t.assigneeId) p.push("👥 сім'я");
+    else if (S.me && t.assigneeId !== S.me.id) p.push(`👤 ${esc(t.assigneeName)}`);
+    if (t.list) p.push(`#${esc(t.list)}`);
+    if (t.note) p.push(`📝 ${esc(t.note)}`);
+    return p.join(" · ");
+  }
+  function renderTdControls() {
+    $("tdviews").innerHTML = TVIEWS.map(([k, l]) => `<button type="button" data-v="${k}" class="${T.view === k ? "on" : ""}">${l}</button>`).join("");
+    [...$("tdscope").children].forEach((x) => x.classList.toggle("on", x.dataset.s === T.scope));
+    const lists = (T.data && T.data.lists) || [];
+    $("tdlist").innerHTML = `<option value="">📂 Усі списки</option>` + lists.map((l) => `<option value="${esc(l)}"${T.list === l ? " selected" : ""}>${l === (T.data && T.data.routine.list) ? "📔 " : l === (T.data && T.data.privateList) ? "🔒 " : ""}${esc(l)}</option>`).join("");
+  }
+  $("tdviews").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; T.view = b.dataset.v; store.set("tdview", T.view); renderTodos(); });
+  $("tdscope").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; T.scope = b.dataset.s; store.set("tdscope", T.scope); renderTodos(); });
+  $("tdlist").addEventListener("change", (e) => { T.list = e.target.value; renderTodos(); });
+
+  function todoRow(t, today, opts) {
+    opts = opts || {};
+    const pr = t.priority < 4 ? ` p${t.priority}` : "";
+    const chk = opts.done ? `<button type="button" class="chk on" data-undo="${esc(t.id)}" aria-label="Повернути: ${esc(t.title)}">✓</button>`
+      : opts.skipped ? `<button type="button" class="chk sk" data-undo="${esc(t.id)}" aria-label="Повернути: ${esc(t.title)}">⏭</button>`
+      : opts.history ? `<span class="chk on" aria-hidden="true">✓</span>`
+      : `<button type="button" class="chk${pr}" data-done="${esc(t.id)}" aria-label="Виконано: ${esc(t.title)}"></button>`;
+    const det = opts.det !== undefined ? opts.det : tDetails(t, today);
+    return `<div class="trow ${opts.done || opts.history ? "done" : ""}">${chk}<button type="button" class="tbody" data-open="${esc(t.id)}"${opts.history ? " disabled" : ""}><span class="t1">${esc(t.title)}</span>${det ? `<span class="t2">${det}</span>` : ""}</button></div>`;
+  }
+  function renderTodos() {
+    renderTdControls();
+    const D = T.data;
+    if (!D) { skeleton($("tdbody")); return; }
+    const today = D.today;
+    const td = dParse(today);
+    $("tdtitle").textContent = T.view === "t" ? `Сьогодні, ${WD[td.getDay()]} ${td.getDate()} ${MON_GEN[td.getMonth()]}` : TVIEWS.find((x) => x[0] === T.view)[1].replace(/^\S+\s/, "");
+    let h = "";
+    const byList = (t) => !T.list || t.list === T.list;
+    // 📔 Щоденник справ — у «Сьогодні»
+    if (T.view === "t" && (!T.list || T.list === D.routine.list) && D.routine.total) {
+      const R = D.routine;
+      const map = {}; D.open.forEach((t) => (map[t.id] = t));
+      const st = {}; R.stats.forEach((x) => (st[x.id] = x));
+      h += `<div class="card dcard"><div class="dh"><div style="display:flex;justify-content:space-between;align-items:center"><b>📔 Щоденник справ ${R.done}/${R.total}${R.done === R.total ? " 🎉" : ""}</b><button type="button" class="linkbtn" id="tdstats">📊 Серії</button></div><div class="prog"><i style="width:${Math.round(R.done / R.total * 100)}%"></i></div></div>`;
+      R.items.forEach((x) => {
+        const t = map[x.id]; if (!t) return;
+        const s = st[x.id];
+        const det = [t.time && !x.done ? `⏰ ${esc(t.time)}` : "", s && s.streak >= 2 ? `🔥 ${s.streak} ${s.daily ? "дн." : "раз"} поспіль` : "", x.skipped ? "пропущено сьогодні" : ""].filter(Boolean).join(" · ");
+        h += todoRow(t, today, { done: x.done, skipped: x.skipped, det });
+      });
+      if (T.statsOpen) {
+        const pct = (w) => (w.d + w.s ? Math.round(w.d / (w.d + w.s) * 100) + "%" : "—");
+        h += R.stats.slice().sort((a, b) => b.streak - a.streak).map((x) => `<div class="stat"><span>${x.streak >= 2 ? "🔥" : "▫️"} ${esc(x.title)} — <b>${x.streak}</b> ${x.daily ? "дн." : "раз"}</span><span class="muted">тиждень ${pct(x.week)} · місяць ${pct(x.month)}</span></div>`).join("");
+      }
+      h += `</div>`;
+    }
+    if (T.view === "d") {
+      const items = D.done.filter((t) => inScope(t) && byList(t));
+      h += items.length ? `<div class="list"><div class="group" style="margin-top:14px">` + items.map((t) => todoRow(t, today, { history: t.id.indexOf(".") !== -1, done: t.id.indexOf(".") === -1, det: `✔️ ${esc(t.doneBy || "")}${t.doneAt ? ", " + esc(t.doneAt.slice(8, 10) + "." + t.doneAt.slice(5, 7) + " " + t.doneAt.slice(11, 16)) : ""}` })).join("") + `</div></div>` : `<div class="empty">Ще нічого не виконано</div>`;
+      $("tdbody").innerHTML = h; return;
+    }
+    let items = D.open.filter((t) => inScope(t) && byList(t) && (T.list === D.routine.list || !t.routine));
+    if (T.view === "t") items = items.filter((t) => t.due && dDiff(today, t.due) <= 0);
+    else if (T.view === "w") items = items.filter((t) => t.due && dDiff(today, t.due) <= 7);
+    else if (T.view === "n") items = items.filter((t) => !t.due);
+    items.sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : (a.time || "99") < (b.time || "99") ? -1 : (a.time || "99") > (b.time || "99") ? 1 : a.priority - b.priority);
+    if (T.view === "t" && D.routine.total && items.length) h += `<div class="list"><div class="day">Інші справи</div></div>`;
+    if (!items.length) {
+      h += `<div class="empty">${T.view === "t" ? "🎉 На сьогодні все зроблено!" : "Порожньо"}</div>`;
+    } else {
+      const grouped = T.view === "w" || T.view === "a";
+      let g = null, open = false;
+      h += `<div class="list">`;
+      items.forEach((t) => {
+        const key = !grouped ? "all" : !t.due ? "Без дати" : dDiff(today, t.due) < 0 ? "⚠️ Прострочені" : dLabel(t.due, today);
+        if (key !== g) { if (open) h += `</div>`; if (grouped) h += `<div class="day">${esc(key)}</div>`; h += `<div class="group" style="margin-top:${grouped ? 0 : 14}px">`; open = true; g = key; }
+        h += todoRow(t, today);
+      });
+      h += `</div></div>`;
+    }
+    $("tdbody").innerHTML = h;
+  }
+  $("tdbody").addEventListener("click", async (e) => {
+    if (e.target.closest("#tdstats")) { T.statsOpen = !T.statsOpen; renderTodos(); return; }
+    const done = e.target.closest("[data-done]"), undo = e.target.closest("[data-undo]"), open = e.target.closest("[data-open]");
+    if (done) {
+      const id = done.dataset.done; done.classList.add("on"); done.textContent = "✓"; haptic("success");
+      await todoCall("todoDone", { id }, "Виконано ✅");
+    } else if (undo) {
+      await todoCall("todoUndo", { id: undo.dataset.undo }, "Повернуто ↩️");
+    } else if (open) {
+      const t = T.data.open.find((x) => x.id === open.dataset.open) || T.data.done.find((x) => x.id === open.dataset.open);
+      if (t) openTodoForm(t);
+    }
+  });
+  async function todoCall(method, body, okMsg) {
+    try { await call(method, body); if (okMsg) toast(okMsg); }
+    catch (err) { haptic("error"); toast(errText(err)); }
+    await loadTodos();
+  }
+  let tseq = 0;
+  async function loadTodos() {
+    renderTodos();
+    const my = ++tseq;
+    try {
+      const d = await call("todos");
+      if (my !== tseq) return;
+      T.data = d; store.set("todos", d); renderTodos();
+    } catch (e) { if (my === tseq) { toast(errText(e)); if (!T.data) $("tdbody").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; } }
+  }
+
+  // ---- форма справи ----
+  function renderTWho() {
+    const fam = (T.data && T.data.family) || S.family || [];
+    const opts = [["me", "👤 Я"], ["f", "👥 Сім'я"]].concat(fam.filter((u) => !S.me || u.id !== S.me.id).map((u) => [u.id, "👤 " + u.name]));
+    $("twho").innerHTML = opts.map(([k, l]) => `<button type="button" data-w="${esc(k)}" class="${T.who === k ? "on" : ""}">${esc(l)}</button>`).join("");
+  }
+  $("twho").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; T.who = b.dataset.w; renderTWho(); });
+  $("tprio").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; T.prio = Number(b.dataset.p); [...$("tprio").children].forEach((x) => x.classList.toggle("on", x === b)); });
+  function listOptions(sel, withNone) {
+    const lists = (T.data && T.data.lists) || [];
+    return (withNone ? `<option value="">Без списку</option>` : "") + lists.map((l) => `<option value="${esc(l)}"${sel === l ? " selected" : ""}>${l === (T.data && T.data.routine.list) ? "📔 " : l === (T.data && T.data.privateList) ? "🔒 " : ""}${esc(l)}</option>`).join("");
+  }
+  function openTodoForm(t) {
+    T.edit = t || null;
+    const D = T.data || {};
+    $("ttitle").textContent = t ? (t.routine ? "📔 Справа щоденника" : "Справа") : "Нова справа";
+    $("tadd").classList.toggle("hidden", !!t);
+    $("tedit").classList.toggle("hidden", !t);
+    $("tdel").classList.toggle("hidden", !t);
+    $("tsave").textContent = t ? "Зберегти" : "Додати";
+    if (t) {
+      T.who = !t.assigneeId ? "f" : S.me && t.assigneeId === S.me.id ? "me" : t.assigneeId;
+      $("tname").value = t.title; $("tdue").value = t.due || ""; $("ttime").value = t.time || ""; $("tnote").value = t.note || "";
+      $("trepeat").innerHTML = `<option value="">Не повторювати</option>` + (D.repeats || []).map((r) => `<option value="${r.code}"${t.repeat === r.code ? " selected" : ""}>${esc(r.label)}</option>`).join("") + (t.repeat && !(D.repeats || []).some((r) => r.code === t.repeat) ? `<option value="${esc(t.repeat)}" selected>${esc(t.repeatLabel)}</option>` : "");
+      $("tlistedit").innerHTML = listOptions(t.list, true);
+      T.prio = t.priority || 4; [...$("tprio").children].forEach((x) => x.classList.toggle("on", Number(x.dataset.p) === T.prio));
+      $("tmeta").textContent = `Додав(ла): ${t.authorName || "—"}`;
+      const isToday = t.due && D.today && t.due === D.today;
+      $("tdonebtn").classList.toggle("hidden", t.status !== "відкрите");
+      $("tskipbtn").classList.toggle("hidden", !(t.routine && isToday && t.status === "відкрите"));
+    } else {
+      T.who = "me";
+      $("ttext").value = "";
+      $("tlistadd").innerHTML = listOptions(T.list, true);
+    }
+    renderTWho();
+    $("tmodal").classList.add("open");
+    if (tg && tg.BackButton) tg.BackButton.show();
+    if (!t) setTimeout(() => $("ttext").focus(), 150);
+  }
+  function closeTodoForm() {
+    $("tmodal").classList.remove("open");
+    if (tg && tg.BackButton && !$("modal").classList.contains("open")) tg.BackButton.hide();
+  }
+  $("toverlay").onclick = closeTodoForm;
+  $("tclose").onclick = closeTodoForm;
+  $("tlistadd").addEventListener("change", () => {
+    $("thint").textContent = $("tlistadd").value === (T.data && T.data.routine.list)
+      ? "📔 Пункти щоденника повторюються щодня, якщо не вказати інше («по буднях», «щосуботи»). Пропущене не стає простроченим."
+      : "Можна одразу з деталями: сьогодні, завтра, пн…нд, 15.01, о 9, о 18:30 · щодня, по буднях, щотижня, кожні N днів · !1 !2 !3";
+  });
+  $("tdonebtn").onclick = async () => { const t = T.edit; closeTodoForm(); haptic("success"); await todoCall("todoDone", { id: t.id }, "Виконано ✅"); };
+  $("tskipbtn").onclick = async () => { const t = T.edit; closeTodoForm(); await todoCall("todoSkip", { id: t.id }, "Пропущено сьогодні ⏭"); };
+  $("tdel").onclick = () => {
+    const b = $("tdel");
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Точно?"; clearTimeout(b._t); b._t = setTimeout(() => { b.dataset.sure = ""; b.textContent = "Видалити"; }, 3000); return; }
+    b.dataset.sure = ""; b.textContent = "Видалити";
+    const t = T.edit; closeTodoForm(); todoCall("todoDelete", { id: t.id }, "Видалено 🗑️");
+  };
+  $("tsheet").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const b = $("tsave"); b.disabled = true;
+    try {
+      if (T.edit) {
+        const title = $("tname").value.trim();
+        if (!title) { toast("Напиши назву"); return; }
+        await call("todoEdit", { id: T.edit.id, title, due: $("tdue").value, time: $("ttime").value, repeat: $("trepeat").value, list: $("tlistedit").value, assignee: T.who, priority: T.prio, note: $("tnote").value.trim() });
+        toast("Збережено ✅");
+      } else {
+        const text = $("ttext").value.trim();
+        if (!text) { toast("Напиши, що зробити"); return; }
+        const r = await call("todoAdd", { text, who: T.who, list: $("tlistadd").value });
+        toast(r.created.length === 1 ? "Додано ✅" : `Додано справ: ${r.created.length} ✅`);
+      }
+      haptic("success"); closeTodoForm(); loadTodos();
+    } catch (err) { haptic("error"); toast(errText(err)); }
+    finally { b.disabled = false; }
+  });
+
+  // ================= загальне вікно дії =================
+  let G = null;
+  function gopen(opts) {
+    G = opts;
+    $("gtitle").textContent = opts.title;
+    $("gbody").innerHTML = opts.body || "";
+    $("gactions").innerHTML = (opts.actions || []).map((a, i) => `<button type="button" class="btn ${a.cls || ""}" data-a="${i}">${esc(a.label)}</button>`).join("");
+    $("gmodal").classList.add("open");
+    if (tg && tg.BackButton) tg.BackButton.show();
+    if (opts.focus) setTimeout(() => { const el = $(opts.focus); if (el) el.focus(); }, 150);
+    if (opts.init) opts.init();
+  }
+  function gclose() {
+    $("gmodal").classList.remove("open");
+    if (tg && tg.BackButton && !$("modal").classList.contains("open") && !$("tmodal").classList.contains("open")) tg.BackButton.hide();
+  }
+  $("goverlay").onclick = gclose; $("gclose").onclick = gclose;
+  $("gsheet").addEventListener("submit", (e) => { e.preventDefault(); const b = $("gactions").querySelector("[data-a='0']"); if (b) b.click(); });
+  $("gactions").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-a]"); if (!b || !G) return;
+    const a = G.actions[Number(b.dataset.a)];
+    if (a.confirm && b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Точно?"; return; }
+    b.disabled = true;
+    try { const msg = await a.run(); haptic("success"); if (msg) toast(msg); gclose(); if (G && G.after) G.after(); }
+    catch (err) { haptic("error"); toast(errText(err)); b.disabled = false; }
+  });
+  function catSelect(id, selected) {
+    let h = `<select class="inp" id="${id}"><option value="">— категорія (необов'язково) —</option>`;
+    let found = false;
+    (S.cats ? S.cats.expense : []).forEach((c) => {
+      h += `<optgroup label="${esc(c.emoji + " " + c.name)}"><option value="${esc(c.name)}"${selected === c.name ? " selected" : ""}>${esc(c.name)}</option>`;
+      if (selected === c.name) found = true;
+      (c.subs || []).forEach((sb) => { if (selected === sb.value) found = true; h += `<option value="${esc(sb.value)}"${selected === sb.value ? " selected" : ""}>${esc(sb.label)}</option>`; });
+      h += `</optgroup>`;
+    });
+    if (selected && !found) h += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
+    return h + `</select>`;
+  }
+
+  // ================= 🛒 ПОКУПКИ =================
+  const SH = { type: "shopping", data: store.get("lists") || null };
+  $("shtype").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    SH.type = b.dataset.t; [...$("shtype").children].forEach((x) => x.classList.toggle("on", x === b));
+    $("shinput").placeholder = SH.type === "shopping" ? "молоко, хліб, яйця…" : "Назва покупки (напр. Ноутбук)";
+    renderLists();
+  });
+  async function loadLists() {
+    renderLists();
+    try { const d = await call("lists"); SH.data = d; store.set("lists", d); renderLists(); }
+    catch (e) { toast(errText(e)); }
+  }
+  function renderLists() {
+    if (!SH.data) { skeleton($("shbody")); return; }
+    const items = SH.data[SH.type] || [];
+    const pend = items.filter((x) => !x.done), done = items.filter((x) => x.done);
+    const inst = SH.type === "installments";
+    const row = (x) => {
+      const det = [x.cat ? esc(x.cat) : (inst ? "" : "категорію спитаю при покупці"), inst ? `платежів ${x.paid}/${x.total}` : "", x.by ? esc(x.by) : ""].filter(Boolean).join(" · ");
+      return `<div class="trow ${x.done ? "done" : ""}">${x.done ? `<span class="chk on" aria-hidden="true">✓</span>` : `<button type="button" class="chk" data-buy="${esc(x.id)}" aria-label="${inst ? "Внести платіж" : "Куплено"}: ${esc(x.name)}"></button>`}<button type="button" class="tbody" data-item="${esc(x.id)}"><span class="t1">${esc(x.name)}</span>${det ? `<span class="t2">${det}</span>` : ""}</button></div>`;
+    };
+    let h = pend.length ? `<div class="list"><div class="group" style="margin-top:14px">${pend.map(row).join("")}</div></div>` : `<div class="empty">${inst ? "Немає покупок у розстрочку" : "Список порожній 📭 Додай товари вгорі"}</div>`;
+    if (done.length) h += `<div class="sec">${inst ? "Оплачено повністю" : "Куплено"} · ${done.length}</div><div class="group">${done.map(row).join("")}</div><button type="button" class="btn ghost2" id="shclear" style="width:100%;margin-top:12px">🧹 Прибрати ${inst ? "оплачені" : "куплені"}</button>`;
+    $("shbody").innerHTML = h;
+  }
+  async function shAdd() {
+    const text = $("shinput").value.trim(); if (!text) { $("shinput").focus(); return; }
+    if (SH.type === "installments") {
+      gopen({ title: "💳 " + text, body: `<label class="f" for="gtotal">На скільки платежів розбито?</label><input class="inp" id="gtotal" inputmode="numeric" value="3">`, focus: "gtotal",
+        actions: [{ label: "Додати", run: async () => { await call("listAdd", { type: "installments", text, total: $("gtotal").value }); $("shinput").value = ""; return "Додано ✅"; } }], after: loadLists });
+      return;
+    }
+    $("shadd").disabled = true;
+    try { const r = await call("listAdd", { type: "shopping", text }); $("shinput").value = ""; haptic("success"); toast(r.added > 1 ? `Додано: ${r.added}` : "Додано ✅"); loadLists(); }
+    catch (e) { toast(errText(e)); } finally { $("shadd").disabled = false; }
+  }
+  $("shadd").onclick = shAdd;
+  $("shinput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); shAdd(); } });
+  function openBuy(x) {
+    const inst = SH.type === "installments";
+    gopen({
+      title: (inst ? "💳 " : "🛒 ") + x.name,
+      body: (inst ? `<div class="muted">Платіж ${x.paid + 1} з ${x.total}</div>` : "") +
+        `<label class="f" for="gamount">Сума, ₴ ${inst ? "" : "(можна не вказувати)"}</label><input class="inp amount" id="gamount" inputmode="decimal" placeholder="0">` +
+        `<label class="f" for="gcat">Категорія витрати</label>${catSelect("gcat", x.cat)}<div class="hint">Якщо вказати суму — запишеться витрата з цією категорією.</div>`,
+      focus: "gamount",
+      actions: [
+        { label: inst ? "✅ Внести платіж" : "✅ Куплено", run: async () => { const r = await call("listBuy", { type: SH.type, id: x.id, amount: $("gamount").value, category: $("gcat").value }); return r.expense ? "Записано у витрати ✅" : inst ? "Платіж внесено ✅" : "Куплено ✅"; } },
+        { label: "🗑️ Видалити зі списку", cls: "ghost", confirm: true, run: async () => { await call("listDelete", { type: SH.type, id: x.id }); return "Видалено"; } },
+      ],
+      after: loadLists,
+    });
+  }
+  $("shbody").addEventListener("click", async (e) => {
+    if (e.target.closest("#shclear")) { try { const r = await call("listClearDone", { type: SH.type }); toast(`Прибрано: ${r.removed}`); loadLists(); } catch (er) { toast(errText(er)); } return; }
+    const b = e.target.closest("[data-buy],[data-item]"); if (!b) return;
+    const id = b.dataset.buy || b.dataset.item;
+    const x = (SH.data[SH.type] || []).find((i) => i.id === id);
+    if (x && !x.done) openBuy(x);
+  });
+
+  // ================= ⋯ ЩЕ =================
+  const MO = { page: store.get("mopage") || "", cache: {} };
+  const MODS = [
+    ["subs", "🔁", "Підписки", "Списання й оплата"],
+    ["funds", "🏦", "Заощадження", "Фонди й баланс"],
+    ["crypto", "🪙", "Крипта", "Портфель і ×20"],
+    ["car", "🚗", "Авто", "Регламент ТО, пробіг"],
+    ["projects", "🏗️", "Проєкти", "Етапи й оплати"],
+  ];
+  function renderMore() {
+    store.set("mopage", MO.page);
+    if (!MO.page) {
+      $("mobody").innerHTML = `<div class="tdhead">Ще</div><div class="tiles">` + MODS.map(([k, e, n, d]) => `<button type="button" class="tile" data-mod="${k}"><span aria-hidden="true">${e}</span><b>${n}</b><small>${d}</small></button>`).join("") + `</div>`;
+      return;
+    }
+    const m = MODS.find((x) => x[0] === MO.page);
+    const head = `<div class="backbar"><button type="button" data-mod="">‹ Ще</button></div><div class="tdhead">${m[1]} ${m[2]}</div>`;
+    const cached = MO.cache[MO.page] || store.get("mo_" + MO.page);
+    $("mobody").innerHTML = head + `<div id="mocontent"></div>`;
+    if (cached) drawMod(MO.page, cached); else skeleton($("mocontent"));
+    loadMod(MO.page);
+  }
+  async function loadMod(page, force) {
+    const method = { subs: "subs", funds: "funds", crypto: "crypto", car: "car", projects: "projects" }[page];
+    try {
+      const d = await call(method, page === "car" ? { carId: store.get("carId") || "" } : page === "crypto" ? { force: !!force } : {});
+      MO.cache[page] = d; store.set("mo_" + page, d);
+      if (MO.page === page && $("mocontent")) drawMod(page, d);
+    } catch (e) { toast(errText(e)); if (MO.page === page && $("mocontent") && !MO.cache[page]) $("mocontent").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
+  }
+  $("mobody").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-mod]"); if (t) { MO.page = t.dataset.mod; renderMore(); window.scrollTo(0, 0); return; }
+    const a = e.target.closest("[data-act]"); if (a) modAction(a.dataset.act, a.dataset.id);
+  });
+  $("mobody").addEventListener("change", (e) => { if (e.target.id === "carsel") { store.set("carId", e.target.value); loadMod("car"); } });
+  const dm = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : "");
+  const usd = (n, d) => (n === null || n === undefined ? "—" : (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: d === undefined ? 0 : d }).replace(/,/g, " ").replace(".", ","));
+  const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "");
+  function drawMod(page, d) {
+    const el = $("mocontent"); if (!el) return;
+    let h = "";
+    if (page === "subs") {
+      const uah = d.items.filter((x) => x.currency !== "USD" && x.status === "активна").reduce((a, x) => a + x.monthly, 0);
+      const us = d.items.filter((x) => x.currency === "USD" && x.status === "активна").reduce((a, x) => a + x.monthly, 0);
+      h += `<div class="card"><div class="muted">Активні підписки на місяць ≈</div><div class="big">${fmt(uah)} ₴${us ? ` + ${usd(us, 2)}` : ""}</div></div>`;
+      h += d.items.length ? `<div class="group" style="margin-top:14px">` + d.items.map((x) => {
+        const dl = x.daysLeft;
+        const when = x.status !== "активна" ? `<span class="badge">⏸ пауза</span>` : x.paidCycle ? `<span class="badge b-gr">✅ оплачено · далі ${dm(x.next)}</span>` : dl === null ? "" : dl < 0 ? `<span class="badge b-red">прострочено ${dm(x.next)}</span>` : dl === 0 ? `<span class="badge b-or">сьогодні</span>` : `<span class="badge ${dl <= 3 ? "b-or" : ""}">${dm(x.next)} · через ${dl} дн.</span>`;
+        const plan = x.endAction === "cancel" ? ` <span class="badge b-red">план: скасувати</span>` : "";
+        return `<div class="trow"><span class="chk" style="border:0;font-size:20px" aria-hidden="true">🔁</span><button type="button" class="tbody" data-act="sub" data-id="${esc(x.id)}"><span class="t1">${esc(x.name)} — ${x.currency === "USD" ? usd(x.amount, 2) : fmt(x.amount) + " ₴"} <span class="muted">/ ${esc(x.period)}</span>${x.personal ? " 👤" : ""}</span><span class="t2">${when}${plan}</span></button></div>`;
+      }).join("") + `</div>` : `<div class="empty">Підписок немає. Додати нову можна в боті: 🔁 Підписки.</div>`;
+    } else if (page === "funds") {
+      h += `<div class="card"><div class="grid2" style="margin-top:0"><div class="pill"><div class="muted">👥 Спільні</div><div class="v">${fmt(d.shared)} ₴</div></div><div class="pill"><div class="muted">👤 Мої</div><div class="v">${fmt(d.mine)} ₴</div></div></div></div>`;
+      h += `<div class="group" style="margin-top:14px">` + d.funds.map((f) => `<div class="trow"><span class="chk" style="border:0;font-size:20px" aria-hidden="true">${esc(f.emoji)}</span><button type="button" class="tbody" data-act="fund" data-id="${esc(f.id)}"><span class="t1">${esc(f.name)} <span class="muted">${f.personal ? "👤 мій" : "👥 спільний"}</span></span><span class="t2"><b style="color:var(--text)">${fmt(f.balance)} ₴</b> · натисни, щоб відкласти чи зняти</span></button></div>`).join("") + `</div>`;
+    } else if (page === "crypto") {
+      const pl = d.unrealized;
+      h += `<div class="card"><div class="muted">Вартість портфеля</div><div class="big">${usd(d.value)}</div>
+        <div class="grid2"><div class="pill"><div class="muted">Прибуток (відкриті)</div><div class="v ${pl < 0 ? "neg" : "pos"}">${sign(pl)}${usd(Math.abs(pl || 0))}${d.unrealizedPct !== null ? ` · ${sign(d.unrealizedPct)}${Math.abs(d.unrealizedPct).toFixed(0)}%` : ""}</div></div>
+        <div class="pill"><div class="muted">За 24 год</div><div class="v ${d.ch24usd < 0 ? "neg" : "pos"}">${sign(d.ch24usd)}${usd(Math.abs(d.ch24usd || 0))}${d.ch24pct !== null ? ` · ${sign(d.ch24pct)}${Math.abs(d.ch24pct).toFixed(1)}%` : ""}</div></div></div>
+        <button type="button" class="linkbtn" data-act="cryptoRefresh">🔄 Оновити ціни</button> <span class="muted">${d.source ? "джерело: " + esc(d.source) : ""}</span></div>`;
+      h += d.open.length ? `<div class="group" style="margin-top:14px">` + d.open.map((p) => `<div class="trow"><span class="chk" style="border:0;font-size:13px;font-weight:700;width:44px;color:var(--text)">${esc(p.coin)}</span><div class="tbody"><span class="t1">${usd(p.value)} <span class="muted">· ${p.share !== null ? p.share.toFixed(1) + "%" : ""}</span>${p.rocket ? ` <span class="badge b-or">🚀×${p.mult}</span>` : p.mult ? ` <span class="badge">×${p.mult}</span>` : ""}</span><span class="t2"><span class="${p.pl < 0 ? "neg" : "pos"}">${sign(p.pl)}${usd(Math.abs(p.pl || 0))}${p.plPct !== null ? ` (${sign(p.plPct)}${Math.abs(p.plPct).toFixed(0)}%)` : ""}</span> · ${p.qty} шт · ціна ${usd(p.price, p.price < 1 ? 4 : 2)} · сер. ${usd(p.avg, p.avg < 1 ? 4 : 2)}${p.location ? " · 📍 " + esc(p.location) : ""}</span></div></div>`).join("") + `</div>` : `<div class="empty">Відкритих позицій немає</div>`;
+      if (d.unpriced.length) h += `<div class="hint" style="margin:10px 6px">Без ціни: ${d.unpriced.map((p) => esc(p.coin)).join(", ")}</div>`;
+      h += `<div class="hint" style="margin:6px">Купівлі й продажі, ревізія та «де зберігається» — у боті: 🏦 → 🪙 Крипта.</div>`;
+    } else if (page === "car") {
+      if (d.cars.length > 1) h += `<select class="inp" id="carsel" style="margin-top:10px">${d.cars.map((c) => `<option value="${esc(c.id)}"${c.id === d.carId ? " selected" : ""}>${esc(c.emoji + " " + c.name)}</option>`).join("")}</select>`;
+      h += `<div class="card"><div class="muted">Поточний пробіг</div><div class="big">${d.current ? fmt(d.current.km) + " км" : "—"}</div>${d.current && d.current.date ? `<div class="muted">записано ${dm(d.current.date)}</div>` : ""}<button type="button" class="btn ghost2" data-act="carKm" style="width:100%;margin-top:12px">📍 Вказати пробіг</button></div>`;
+      const st = { overdue: ["b-red", "⚠️"], soon: ["b-or", "⏳"], ok: ["b-gr", "✅"], none: ["", "▫️"] };
+      h += `<div class="sec">Регламент ТО</div><div class="group">` + d.items.map((it) => {
+        const parts = [];
+        if (it.kmLeft !== null) parts.push(it.kmLeft < 0 ? `прострочено на ${fmt(-it.kmLeft)} км` : `через ${fmt(it.kmLeft)} км`);
+        if (it.daysLeft !== null) parts.push(it.daysLeft < 0 ? `прострочено на ${-it.daysLeft} дн.` : `через ${it.daysLeft} дн.`);
+        const last = it.lastWhat ? `востаннє: ${it.lastKm ? fmt(it.lastKm) + " км" : ""}${it.lastDate ? " " + dm(it.lastDate) : ""}` : "немає записів";
+        return `<div class="trow"><span class="chk" style="border:0;font-size:18px" aria-hidden="true">${st[it.status][1]}</span><div class="tbody"><span class="t1">${esc(it.name)} ${parts.length ? `<span class="badge ${st[it.status][0]}">${parts.join(" · ")}</span>` : ""}</span><span class="t2">${esc(last)}</span></div></div>`;
+      }).join("") + `</div>`;
+      if (d.log.length) h += `<div class="sec">Останні записи</div><div class="group">` + d.log.map((r) => `<div class="trow"><div class="tbody"><span class="t1">${esc(r.what)}</span><span class="t2">${r.km ? fmt(r.km) + " км" : ""}${r.date ? " · " + dm(r.date) : ""}${r.amount ? " · " + fmt(r.amount) + " ₴" : ""}</span></div></div>`).join("") + `</div>`;
+      h += `<div class="hint" style="margin:10px 6px">ТО й ремонт записуються витратою «Авто: ТО/ремонт авто» або в боті: 🚗 → 🔧 Записати ТО.</div>`;
+    } else if (page === "projects") {
+      if (!d.projects.length) h += `<div class="empty">Активних проєктів немає. Створити — у боті: 🏗️ Проєкти.</div>`;
+      d.projects.forEach((p) => {
+        const plan = p.stages.reduce((a, x) => a + (x.plan || 0), 0), paid = p.stages.reduce((a, x) => a + (x.paid || 0), 0);
+        const m = (n) => (p.currency === "USD" ? usd(n) : fmt(n) + " ₴");
+        h += `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.emoji)} ${esc(p.name)}${p.personal ? " 👤" : ""}</b><span>${m(paid)}${plan ? ` <span class="muted">з ${m(plan)}</span>` : ""}</span></div>${plan ? `<div class="prog"><i style="width:${Math.min(100, Math.round(paid / plan * 100))}%;background:var(--accent)"></i></div>` : ""}`;
+        p.stages.forEach((st) => { h += `<div class="kv"><span>${st.plan && st.paid >= st.plan ? "✅" : st.paid ? "🟡" : "⬜"} ${esc(st.name)}</span><span class="muted">${m(st.paid)}${st.plan ? " / " + m(st.plan) : ""}</span></div>`; });
+        h += `<button type="button" class="btn ghost2" data-act="pjpay" data-id="${esc(p.id)}" style="width:100%;margin-top:10px">💸 Оплатити етап</button></div>`;
+      });
+    }
+    el.innerHTML = h;
+  }
+  function modAction(act, id) {
+    const d = MO.cache[MO.page] || store.get("mo_" + MO.page);
+    if (act === "cryptoRefresh") { toast("Оновлюю ціни…"); loadMod("crypto", true); return; }
+    if (act === "sub") {
+      const x = d.items.find((i) => i.id === id); if (!x) return;
+      const acts = [];
+      if (x.status === "активна" && !x.paidCycle) {
+        acts.push({ label: "✅ Оплачено сьогодні", run: async () => { await call("subPay", { id }); return "Оплату записано ✅"; } });
+        if (x.next && x.daysLeft !== 0) acts.push({ label: `✅ Оплачено ${dm(x.next)}`, cls: "ghost2", run: async () => { await call("subPay", { id, planned: true }); return "Оплату записано ✅"; } });
+        acts.push({ label: "⏭ Не списали — пропустити період", cls: "ghost2", run: async () => { await call("subSkip", { id }); return "Пропущено ⏭"; } });
+      }
+      gopen({ title: "🔁 " + x.name, body: `<div class="kv"><span>Сума</span><b>${x.currency === "USD" ? usd(x.amount, 2) : fmt(x.amount) + " ₴"} / ${esc(x.period)}</b></div><div class="kv"><span>Наступне списання</span><b>${x.next ? dm(x.next) : "—"}</b></div><div class="kv"><span>Остання оплата</span><span>${x.lastPaid ? dm(x.lastPaid) : "—"}</span></div><div class="kv"><span>Категорія</span><span>${esc(x.category)}</span></div><div class="kv"><span>План</span><span>${x.endAction === "cancel" ? "❌ скасувати до дати" : "🔁 подовжувати"}</span></div>${x.paidCycle ? `<div class="hint">👍 Цей період уже оплачено.</div>` : ""}<div class="hint">Змінити суму, дату чи план — у боті: 🔁 Підписки.</div>`, actions: acts, after: () => loadMod("subs") });
+      return;
+    }
+    if (act === "fund") {
+      const f = d.funds.find((i) => i.id === id); if (!f) return;
+      let op = "deposit";
+      gopen({ title: `${f.emoji} ${f.name}`, body: `<div class="muted">Баланс: ${fmt(f.balance)} ₴</div><label class="f">Дія</label><div class="seg" id="gop"><button type="button" data-o="deposit" class="on">💰 Відкласти</button><button type="button" data-o="withdraw">💸 Зняти</button></div><label class="f" for="gamount">Сума, ₴</label><input class="inp amount" id="gamount" inputmode="decimal" placeholder="0"><label class="f" for="gdesc">Коментар</label><input class="inp" id="gdesc" maxlength="150">`,
+        focus: "gamount", init: () => $("gop").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; op = b.dataset.o; [...$("gop").children].forEach((x) => x.classList.toggle("on", x === b)); }),
+        actions: [{ label: "Зберегти", run: async () => { const r = await call("fundOp", { op, fundId: id, amount: $("gamount").value.replace(",", "."), desc: $("gdesc").value }); return `Готово ✅ Баланс: ${fmt(r.balance)} ₴`; } }], after: () => loadMod("funds") });
+      return;
+    }
+    if (act === "carKm") {
+      gopen({ title: "📍 Поточний пробіг", body: `<label class="f" for="gkm">Пробіг, км</label><input class="inp amount" id="gkm" inputmode="numeric" placeholder="${d.current ? d.current.km : ""}">`, focus: "gkm",
+        actions: [{ label: "Зберегти", run: async () => { const r = await call("carKm", { carId: d.carId, km: $("gkm").value }); return r.lower ? `Збережено. ⚠️ Менше за попередній (${fmt(r.prevKm)} км) — перевір` : "Пробіг збережено ✅"; } }], after: () => loadMod("car") });
+      return;
+    }
+    if (act === "pjpay") {
+      S.projects = d.projects;
+      openForm(null); setMode("expense");
+      F.top = PJ; F.cat = ""; F.pj = id; F.stage = "";
+      const p = curProject(); F.cur = p && p.currency === "USD" ? "USD" : "UAH";
+      renderCats();
+    }
+  }
+
   async function loadProjects() {
     try { const r = await call("projects"); S.projects = r.projects || []; store.set("projects", S.projects); } catch (e) {}
   }
@@ -622,7 +1170,8 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
   (async function start() {
     const me = store.get("me");
     if (me) { S.me = me; S.family = me.family; renderWho(); }
-    load();
+    const savedTab = store.get("tab");
+    if (["td", "tx", "sh", "mo"].indexOf(savedTab) !== -1) setTab(savedTab); else load();
     try {
       const fresh = await call("me");
       S.me = fresh; S.family = fresh.family; store.set("me", fresh); renderWho();
@@ -669,6 +1218,63 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
     add("Подорож - Карпати", 9, "Катерина", "2", 7000, "Подорожі: Житло", "Готель", "trip");
     return { cats, tx, me: { id: "1", name: "Ігор", family: [{ id: "1", name: "Ігор" }, { id: "2", name: "Катерина" }] } };
   }
+  function demoTodos(D, method, b) {
+    const today = todayStr();
+    const add = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    if (!D.todos) {
+      let n = 1; const mk = (o) => Object.assign({ id: "t" + n++, list: "", priority: 4, due: "", time: "", repeat: "", repeatLabel: "", assigneeId: "1", assigneeName: "Ігор", authorName: "Ігор", status: "відкрите", note: "", routine: false, mine: true }, o);
+      D.todos = [
+        mk({ title: "Зарядка", list: "Щоденник справ", due: today, time: "07:00", repeat: "d1", repeatLabel: "щодня", routine: true }),
+        mk({ title: "Вітаміни", list: "Щоденник справ", due: today, repeat: "d1", repeatLabel: "щодня", routine: true }),
+        mk({ title: "Випити 2 л води", list: "Щоденник справ", due: today, repeat: "d1", repeatLabel: "щодня", routine: true }),
+        mk({ title: "Купити масляний фільтр", list: "Авто", due: add(1), time: "18:00" }),
+        mk({ title: "Подзвонити в ЖЕК", due: add(-1), priority: 1 }),
+        mk({ title: "Помити вікна", assigneeId: "", assigneeName: "", due: today, list: "Дім" }),
+        mk({ title: "Оплатити інтернет", due: add(3), repeat: "m1", repeatLabel: "щомісяця" }),
+        mk({ title: "Записатись до стоматолога", assigneeId: "2", assigneeName: "Катерина", mine: false }),
+        mk({ title: "Подивитись курси англійської" }),
+      ];
+      D.tdDone = { t1: true }; D.tdSkip = {}; D.tdHist = [];
+    }
+    const find = (id) => D.todos.find((t) => t.id === id);
+    if (method === "todos") {
+      const routineItems = D.todos.filter((t) => t.routine && t.status === "відкрите");
+      const items = routineItems.map((t) => ({ id: t.id, done: !!D.tdDone[t.id], skipped: !!D.tdSkip[t.id] }));
+      return {
+        today, lists: ["Щоденник справ", "Дім", "Авто", "Справи", "Робота", "Особисте"], privateList: "Особисте",
+        open: D.todos.filter((t) => t.status === "відкрите"), done: D.tdHist.slice().reverse(),
+        routine: { list: "Щоденник справ", done: items.filter((x) => x.done).length, total: items.length, items,
+          stats: routineItems.map((t, i) => ({ id: t.id, title: t.title, daily: true, streak: [12, 4, 0][i] || 0, week: { d: 6 - i, s: i }, month: { d: 24 - i * 4, s: i * 3 } })) },
+        repeats: [["d1", "Щодня"], ["wd", "По буднях"], ["w1", "Щотижня"], ["w2", "Кожні 2 тижні"], ["m1", "Щомісяця"], ["y1", "Щороку"]].map(([code, label]) => ({ code, label })),
+        family: D.me.family,
+      };
+    }
+    if (method === "todoAdd") {
+      const created = b.text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+        const daily = /щодня/.test(l) || b.list === "Щоденник справ";
+        const t = { id: "t" + (D.todos.length + 100), title: l.replace(/\s*щодня/, ""), list: b.list || "", priority: 4, due: daily || /сьогодні/.test(l) ? today : /завтра/.test(l) ? add(1) : "", time: "", repeat: daily ? "d1" : "", repeatLabel: daily ? "щодня" : "", assigneeId: b.who === "f" ? "" : b.who === "me" ? "1" : b.who, assigneeName: b.who === "2" ? "Катерина" : "", authorName: "Ігор", status: "відкрите", note: "", routine: b.list === "Щоденник справ", mine: b.who !== "2" };
+        t.title = t.title.replace(/\s*(сьогодні|завтра)/, ""); D.todos.push(t); return t;
+      });
+      return { created };
+    }
+    const t = find(b.id);
+    if (!t) throw new Error("not_found");
+    if (method === "todoDone") {
+      if (t.routine) D.tdDone[t.id] = true;
+      else if (t.repeat) { D.tdHist.push(Object.assign({}, t, { id: t.id + ".1", status: "виконане", doneBy: "Ігор", doneAt: today + "T12:00" })); t.due = add(t.repeat === "m1" ? 30 : 1); }
+      else { t.status = "виконане"; t.doneBy = "Ігор"; t.doneAt = today + "T12:00"; D.tdHist.push(t); }
+    }
+    if (method === "todoUndo") { if (t.routine) { delete D.tdDone[t.id]; delete D.tdSkip[t.id]; } else { t.status = "відкрите"; D.tdHist = D.tdHist.filter((x) => x !== t); } }
+    if (method === "todoSkip") D.tdSkip[t.id] = true;
+    if (method === "todoDelete") t.status = "видалене";
+    if (method === "todoEdit") {
+      Object.assign(t, { title: b.title, due: b.due, time: b.time, repeat: b.repeat, list: b.list, priority: b.priority, note: b.note, assigneeId: b.assignee === "f" ? "" : b.assignee === "me" ? "1" : b.assignee, mine: b.assignee !== "2" });
+      t.repeatLabel = ({ d1: "щодня", wd: "по буднях", w1: "щотижня", w2: "кожні 2 тижні", m1: "щомісяця", y1: "щороку" })[t.repeat] || "";
+      t.assigneeName = t.assigneeId === "2" ? "Катерина" : "Ігор";
+      t.routine = t.list === "Щоденник справ";
+    }
+    return { ok: true };
+  }
   function demoRoute(D, method, b) {
     const inMonth = (t, ym) => t.d.slice(0, 7) === ym;
     const byWho = (t) => !b.who || b.who === "f" || t.uid === b.who;
@@ -699,6 +1305,33 @@ textarea.inp{height:auto;min-height:130px;padding:12px;line-height:1.45;resize:v
       }
       return o;
     }
+    if (method.indexOf("todo") === 0) return demoTodos(D, method, b);
+    if (method.indexOf("list") === 0) {
+      if (!D.lists) D.lists = { shopping: [{ id: "a1", name: "молоко", cat: "Продукти: Молочка", done: false, by: "Катерина" }, { id: "a2", name: "хліб", cat: "", done: false, by: "Ігор" }, { id: "a3", name: "зубна паста", cat: "Дім: Побутова хімія", done: true, by: "Ігор" }], installments: [{ id: "b1", name: "Ноутбук", cat: "Техніка", done: false, paid: 2, total: 6, by: "Ігор" }] };
+      if (method === "lists") return D.lists;
+      const L = D.lists[b.type];
+      if (method === "listAdd") { b.text.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).forEach((n, i) => L.push({ id: "n" + Date.now() + i, name: n, cat: "", done: false, paid: 0, total: Number(b.total) || 1, by: "Ігор" })); return { added: 1 }; }
+      if (method === "listClearDone") { const n = L.filter((x) => x.done).length; D.lists[b.type] = L.filter((x) => !x.done); return { removed: n }; }
+      const x = L.find((i) => i.id === b.id); if (!x) throw new Error("not_found");
+      if (method === "listDelete") { L.splice(L.indexOf(x), 1); return { ok: true }; }
+      if (method === "listBuy") { if (b.type === "installments") { x.paid++; x.done = x.paid >= x.total; } else x.done = true; if (b.category) x.cat = b.category; if (parseFloat(b.amount) > 0) demoRoute(D, "add", { type: "expense", amount: b.amount, category: b.category || "🛒 Покупки", desc: x.name }); return { ok: true, expense: parseFloat(b.amount) > 0 }; }
+    }
+    if (method === "subs") return { items: D.subs || (D.subs = [
+      { id: "s1", name: "обслуговування моно", amount: 300, currency: "UAH", period: "щомісяця", next: todayStr(), daysLeft: 0, status: "активна", endAction: "renew", paidCycle: false, lastPaid: "", category: "Послуги: Підписки", monthly: 300 },
+      { id: "s2", name: "Netflix", amount: 299, currency: "UAH", period: "щомісяця", next: "2027-01-03", daysLeft: 9, status: "активна", endAction: "renew", paidCycle: true, lastPaid: "2026-12-03", category: "Розваги: Підписки", monthly: 299 },
+      { id: "s3", name: "ChatGPT", amount: 20, currency: "USD", period: "щомісяця", next: "2026-12-27", daysLeft: 2, status: "активна", endAction: "cancel", paidCycle: false, lastPaid: "2026-11-27", category: "Послуги: Підписки", monthly: 20 }]) };
+    if (method === "subPay" || method === "subSkip") { const x = D.subs.find((i) => i.id === b.id); x.paidCycle = method === "subPay"; x.next = "2027-01-25"; x.daysLeft = 31; return { ok: true }; }
+    if (method === "funds") { D.funds = D.funds || [{ id: "f1", name: "Inzhur", emoji: "🏢", personal: false, balance: 120000 }, { id: "f2", name: "Подушка", emoji: "🛟", personal: false, balance: 85000 }, { id: "f3", name: "Мої цілі", emoji: "🎯", personal: true, balance: 14000 }]; return { funds: D.funds, shared: 205000, mine: 14000 }; }
+    if (method === "fundOp") { const f = D.funds.find((i) => i.id === b.fundId); const a = parseFloat(b.amount); if (b.op === "withdraw" && a > f.balance) throw new Error("not_enough"); f.balance += b.op === "withdraw" ? -a : a; return { ok: true, balance: f.balance }; }
+    if (method === "crypto") return { value: 18450, unrealized: 6200, unrealizedPct: 50.6, ch24usd: -210, ch24pct: -1.1, source: "демо", open: [
+      { coin: "BTC", qty: 0.12, price: 98000, avg: 42000, value: 11760, pl: 6720, plPct: 133, mult: 2.3, rocket: false, share: 63.7, location: "Ledger" },
+      { coin: "ZEC", qty: 30, price: 92, avg: 4, value: 2760, pl: 2640, plPct: 2200, mult: 23, rocket: true, share: 15, location: "Binance" },
+      { coin: "ATOM", qty: 400, price: 6.2, avg: 9.8, value: 2480, pl: -1440, plPct: -37, mult: 0.6, rocket: false, share: 13.4, location: "Keplr" }], unpriced: [{ coin: "XYZ" }] };
+    if (method === "car") return { cars: [{ id: "c1", name: "Chevrolet Lacetti", emoji: "🚗" }], carId: "c1", current: { km: 377900, date: "2026-12-20" }, items: [
+      { name: "Передні колодки", status: "overdue", kmLeft: -17900, daysLeft: null, lastWhat: "колодки передні", lastKm: 320000, lastDate: "" },
+      { name: "Масло двигуна", status: "soon", kmLeft: 1655, daysLeft: 140, lastWhat: "ТО", lastKm: 375555, lastDate: "2026-11-20" },
+      { name: "Гальмівна рідина", status: "ok", kmLeft: null, daysLeft: 695, lastWhat: "ТО", lastKm: 375555, lastDate: "2026-11-20" }], log: [{ date: "2026-12-20", km: 377900, what: "📍 Поточний пробіг", amount: 0 }, { date: "2026-11-20", km: 375555, what: "ТО: масло, фільтри", amount: 4200 }] };
+    if (method === "carKm") return { ok: true, lower: false };
     if (method === "projects") {
       return { projects: [{ id: "pr1", name: "Hyundai Tucson 2022", emoji: "🚙", currency: "USD", personal: false, stages: [
         { id: "s1", name: "Лот на аукціоні", plan: 15000, paid: 15000 }, { id: "s2", name: "Доставка в Україну", plan: 1800, paid: 0 }, { id: "s3", name: "Розмитнення", plan: 3500, paid: 1200 }] }] };
