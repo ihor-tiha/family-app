@@ -138,6 +138,10 @@ select.inp{appearance:auto}
 .addrow .btn{height:46px;padding:0 18px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
 .sec{font-size:12px;font-weight:600;color:var(--hint);text-transform:uppercase;margin:18px 6px 8px}
+.chg{font-size:12px;margin-left:6px}.up{color:var(--danger)}.dn{color:var(--good)}
+.cat{cursor:pointer}
+.checks label{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:14.5px}
+.checks input{width:20px;height:20px;accent-color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:rgba(20,20,20,.9);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;display:none;max-width:90%;text-align:center}
 .demo{background:#fff4d6;color:#6b4e00;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:8px}
 .hidden{display:none!important}
@@ -147,6 +151,7 @@ select.inp{appearance:auto}
 <div class="wrap">
   <div id="demo" class="demo hidden">Демо-режим: показано приклад даних. У Telegram тут будуть ваші справжні цифри.</div>
   <div class="seg" id="who"></div>
+  <div class="chips" id="period" style="padding-top:8px"><button type="button" data-p="month" class="on">Місяць</button><button type="button" data-p="year">Рік</button></div>
   <div class="month">
     <button class="icon-btn" id="prev" aria-label="Попередній місяць"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <b id="mlabel">…</b>
@@ -320,6 +325,8 @@ select.inp{appearance:auto}
     already_paid: "Цей період уже оплачено.",
     not_enough: "У фонді немає стільки коштів.",
     bad_list: "Невідомий список.",
+    trip_active: "Уже є активна подорож — спершу заверши її.",
+    no_trip: "Активної подорожі немає.",
     empty: "Немає що записати.",
   };
   function toast(msg) {
@@ -337,6 +344,7 @@ select.inp{appearance:auto}
     me: null, family: [], cats: null, catEmoji: {},
     who: store.get("who") || "f",
     ym: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+    period: store.get("period") === "year" ? "year" : "month",
     tab: "ov", filter: "all", q: "", ov: null, tx: null, sort: store.get("txsort") === "entered" ? "entered" : "date",
   };
   const ymShift = (ym, d) => { const [y, m] = ym.split("-").map(Number); const x = new Date(y, m - 1 + d, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; };
@@ -352,8 +360,12 @@ select.inp{appearance:auto}
     const b = e.target.closest("button"); if (!b) return;
     S.who = b.dataset.id; store.set("who", S.who); renderWho(); load();
   });
-  $("prev").onclick = () => { S.ym = ymShift(S.ym, -1); load(); };
-  $("next").onclick = () => { S.ym = ymShift(S.ym, 1); load(); };
+  const yearMode = () => S.tab === "ov" && S.period === "year";
+  $("prev").onclick = () => { S.ym = ymShift(S.ym, yearMode() ? -12 : -1); load(); };
+  $("next").onclick = () => { S.ym = ymShift(S.ym, yearMode() ? 12 : 1); load(); };
+  function renderPeriod() { [...$("period").children].forEach((x) => x.classList.toggle("on", x.dataset.p === S.period)); }
+  renderPeriod();
+  $("period").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.period = b.dataset.p; store.set("period", S.period); renderPeriod(); load(); });
   function setTab(t) {
     S.tab = t;
     store.set("tab", t);
@@ -363,6 +375,7 @@ select.inp{appearance:auto}
     });
     const budget = t === "ov" || t === "tx";
     $("who").classList.toggle("hidden", !budget);
+    $("period").classList.toggle("hidden", t !== "ov");
     document.querySelector(".month").classList.toggle("hidden", !budget);
     $("fab").classList.toggle("hidden", t === "sh" || t === "mo");
     $("fab").lastChild.textContent = t === "td" ? "Справа" : "Додати";
@@ -380,17 +393,25 @@ select.inp{appearance:auto}
     const left = o.income - o.regular;
     const max = Math.max(1, ...o.cats.map((c) => c.amount));
     const mmax = Math.max(1, ...o.months.map((m) => m.regular));
+    const yr = o.period === "year";
+    const prevName = yr ? `${Number(o.ym.slice(0, 4)) - 1} рік` : MONTHS_LOC[(Number(o.ym.slice(5, 7)) + 10) % 12];
+    let cmp = "";
+    if (o.prevRegular) {
+      const d = (o.regular - o.prevRegular) / o.prevRegular * 100;
+      cmp = `<div class="muted" style="margin-top:4px">${d > 0 ? "📈" : "📉"} на ${Math.abs(d).toFixed(0)}% ${d > 0 ? "більше" : "менше"}, ніж ${esc(prevName)} (${fmt(o.prevRegular)} ₴)</div>`;
+    }
+    if (o.forecast) cmp += `<div class="muted">🔮 Прогноз до кінця місяця: ~${fmt(o.forecast)} ₴</div>`;
     let h = `<div class="card">
-      <div class="muted">🏠 Звичайні витрати за місяць</div>
-      <div class="big">${fmt(o.regular)} ₴</div>
+      <div class="muted">🏠 Звичайні витрати за ${yr ? "рік" : "місяць"}</div>
+      <div class="big">${fmt(o.regular)} ₴</div>${cmp}
       <div class="grid2">
         <div class="pill"><div class="muted">Дохід</div><div class="v pos">${fmt(o.income)} ₴</div></div>
         <div class="pill"><div class="muted">Залишок</div><div class="v ${left < 0 ? "neg" : ""}">${fmt(left)} ₴</div></div>
       </div></div>`;
     h += `<div class="card"><h3>За категоріями</h3>` + (o.cats.length ? o.cats.map((c) => `
-      <div class="cat"><div class="row"><span>${esc(c.emoji)} ${esc(c.name)}</span><span><b>${fmt(c.amount)} ₴</b> <span class="muted">· ${o.regular ? Math.round(c.amount / o.regular * 100) : 0}%</span></span></div>
+      <div class="cat" data-cat="${esc(c.name)}" role="button" tabindex="0"><div class="row"><span>${esc(c.emoji)} ${esc(c.name)}${c.prev ? (() => { const d = (c.amount - c.prev) / c.prev * 100; return Math.abs(d) >= 5 ? `<span class="chg ${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}${Math.abs(d).toFixed(0)}%</span>` : ""; })() : ""}</span><span><b>${fmt(c.amount)} ₴</b> <span class="muted">· ${o.regular ? Math.round(c.amount / o.regular * 100) : 0}%</span></span></div>
       <div class="bar"><i style="width:${Math.max(2, c.amount / max * 100)}%"></i></div></div>`).join("") : `<div class="empty">Витрат за цей місяць немає</div>`) + `</div>`;
-    h += `<div class="card"><h3>Звичайні витрати: 6 місяців</h3><div class="chart">` + o.months.map((m) => {
+    h += `<div class="card"><h3>Звичайні витрати: ${yr ? "по місяцях року" : "6 місяців"}</h3><div class="chart" style="grid-template-columns:repeat(${o.months.length},1fr);gap:${yr ? 4 : 8}px">` + o.months.map((m) => {
       const mo = Number(m.ym.slice(5)) - 1;
       return `<div class="col"><small>${m.regular ? (m.regular / 1000).toFixed(1).replace(".", ",") : "0"}</small><div class="b ${m.ym === o.ym ? "cur" : ""}" style="height:${Math.round(m.regular / mmax * 100)}px"></div><small>${MON_SHORT[mo]}</small></div>`;
     }).join("") + `</div><div class="muted" style="margin-top:8px">тис. ₴</div></div>`;
@@ -399,7 +420,22 @@ select.inp{appearance:auto}
         o.big.map((b) => `<div class="cat"><div class="row"><span>${esc(b.name)}</span><b>${fmt(b.amount)} ₴</b></div></div>`).join("") +
         `<div class="muted" style="margin-top:6px">Усі витрати разом: ${fmt(o.regular + o.projects + o.trips)} ₴ · баланс з усім: ${fmt(o.income - o.regular - o.projects - o.trips)} ₴</div></div>`;
     }
+    h += `<div class="hint" style="margin:8px 6px">Натисни на категорію — побачиш підкатегорії й записи. ▲▼ — зміна проти ${esc(prevName)}.</div>`;
     $("pg-ov").innerHTML = h;
+  }
+  const MONTHS_LOC = ["у січні","у лютому","у березні","у квітні","у травні","у червні","у липні","у серпні","у вересні","у жовтні","у листопаді","у грудні"];
+  $("pg-ov").addEventListener("click", (e) => { const c = e.target.closest("[data-cat]"); if (c) openCatDetail(c.dataset.cat); });
+  async function openCatDetail(cat) {
+    gopen({ title: cat, body: `<div class="skel"></div><div class="skel" style="width:70%"></div>`, actions: [] });
+    try {
+      const d = await call("catDetail", { ym: S.ym, who: S.who, period: S.period, cat });
+      const max = Math.max(1, ...d.subs.map((x) => x.amount));
+      let h = `<div class="big" style="font-size:24px">${fmt(d.total)} ₴</div>`;
+      h += d.subs.map((x) => `<div class="cat" style="margin-top:10px"><div class="row"><span>${esc(x.name)}</span><b>${fmt(x.amount)} ₴</b></div><div class="bar"><i style="width:${Math.max(2, x.amount / max * 100)}%"></i></div></div>`).join("");
+      h += `<div class="sec">Записи · ${d.items.length}</div><div class="group">` + d.items.map((t, i) => `<button type="button" class="tx" data-ci="${i}"><span class="mid"><span class="t1">${esc(t.t || t.c)}</span><span class="t2">${esc(t.c)} · ${esc(t.u)} · ${t.d.slice(8, 10)}.${t.d.slice(5, 7)}</span></span><span class="sum">−${fmt(t.a)} ₴</span></button>`).join("") + `</div>`;
+      $("gbody").innerHTML = h;
+      $("gbody").onclick = (e) => { const b = e.target.closest("[data-ci]"); if (!b) return; gclose(); openForm(d.items[Number(b.dataset.ci)]); };
+    } catch (err) { $("gbody").innerHTML = `<div class="empty">${esc(errText(err))}</div>`; }
   }
 
   // ---------- 📜 транзакції ----------
@@ -466,15 +502,15 @@ select.inp{appearance:auto}
     if (S.tab === "sh") return loadLists();
     if (S.tab === "mo") return renderMore();
     const ent = S.tab === "tx" && S.sort === "entered";
-    $("mlabel").textContent = ent ? "🕒 Останні внесені" : ymLabel(S.ym);
+    $("mlabel").textContent = ent ? "🕒 Останні внесені" : yearMode() ? `${S.ym.slice(0, 4)} рік` : ymLabel(S.ym);
     $("prev").style.visibility = $("next").style.visibility = ent ? "hidden" : "";
     const my = ++seq;
-    const key = ent ? `tx_entered_${S.who}` : `${S.tab}_${S.ym}_${S.who}`;
+    const key = ent ? `tx_entered_${S.who}` : `${S.tab}_${S.tab === "ov" ? S.period : ""}_${S.ym}_${S.who}`;
     const cached = store.get(key);
     if (S.tab === "ov") { cached ? renderOverview(cached) : skeleton($("pg-ov")); }
     else { if (cached) { S.tx = cached; renderTx(); } else skeleton($("txlist")); }
     try {
-      const data = await call(S.tab === "ov" ? "overview" : "tx", { ym: S.ym, who: S.who, sort: ent ? "entered" : "date" });
+      const data = await call(S.tab === "ov" ? "overview" : "tx", { ym: S.ym, who: S.who, sort: ent ? "entered" : "date", period: S.period });
       if (my !== seq) return;
       store.set(key, data);
       if (S.tab === "ov") renderOverview(data); else { S.tx = data; renderTx(); }
@@ -728,7 +764,7 @@ select.inp{appearance:auto}
   async function doDelete() {
     try {
       await call("del", { s: F.edit.s, r: F.edit.r, orig: { a: F.edit.a, c: F.edit.c, t: F.edit.t } });
-      haptic("success"); toast("Видалено"); closeForm(); load();
+      haptic("success"); toast("Видалено — копія в аркуші «Видалені»"); closeForm(); load();
     } catch (err) { haptic("error"); toast(errText(err)); if (err.message === "changed") { closeForm(); load(); } }
   }
 
@@ -950,6 +986,7 @@ select.inp{appearance:auto}
     if (opts.init) opts.init();
   }
   function gclose() {
+    $("gbody").onclick = null;
     $("gmodal").classList.remove("open");
     if (tg && tg.BackButton && !$("modal").classList.contains("open") && !$("tmodal").classList.contains("open")) tg.BackButton.hide();
   }
@@ -1046,11 +1083,13 @@ select.inp{appearance:auto}
     ["crypto", "🪙", "Крипта", "Портфель і ×20"],
     ["car", "🚗", "Авто", "Регламент ТО, пробіг"],
     ["projects", "🏗️", "Проєкти", "Етапи й оплати"],
+    ["trip", "✈️", "Подорожі", "Витрати поїздки"],
   ];
   function renderMore() {
     store.set("mopage", MO.page);
     if (!MO.page) {
-      $("mobody").innerHTML = `<div class="tdhead">Ще</div><div class="tiles">` + MODS.map(([k, e, n, d]) => `<button type="button" class="tile" data-mod="${k}"><span aria-hidden="true">${e}</span><b>${n}</b><small>${d}</small></button>`).join("") + `</div>`;
+      $("mobody").innerHTML = `<div class="tdhead">Ще</div><div class="tiles">` + MODS.map(([k, e, n, d]) => `<button type="button" class="tile" data-mod="${k}"><span aria-hidden="true">${e}</span><b>${n}</b><small>${d}</small></button>`).join("") + `</div><div id="homescreen"></div>`;
+      renderHomeScreen();
       return;
     }
     const m = MODS.find((x) => x[0] === MO.page);
@@ -1061,12 +1100,32 @@ select.inp{appearance:auto}
     loadMod(MO.page);
   }
   async function loadMod(page, force) {
-    const method = { subs: "subs", funds: "funds", crypto: "crypto", car: "car", projects: "projects" }[page];
+    const method = { subs: "subs", funds: "funds", crypto: "crypto", car: "car", projects: "projects", trip: "trip" }[page];
     try {
       const d = await call(method, page === "car" ? { carId: store.get("carId") || "" } : page === "crypto" ? { force: !!force } : {});
       MO.cache[page] = d; store.set("mo_" + page, d);
       if (MO.page === page && $("mocontent")) drawMod(page, d);
     } catch (e) { toast(errText(e)); if (MO.page === page && $("mocontent") && !MO.cache[page]) $("mocontent").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
+  }
+  // 📲 Ярлик застосунку на головному екрані телефону (Telegram 8.0+)
+  function renderHomeScreen() {
+    const el = $("homescreen"); if (!el) return;
+    if (!tg || typeof tg.addToHomeScreen !== "function") { el.innerHTML = ""; return; }
+    const draw = (status) => {
+      if (status === "unsupported") { el.innerHTML = ""; return; }
+      el.innerHTML = status === "added"
+        ? `<div class="hint" style="margin:16px 6px">📲 Застосунок уже є на головному екрані.</div>`
+        : `<button type="button" class="btn ghost2" id="addhome" style="width:100%;margin-top:16px">📲 Додати на головний екран</button><div class="hint" style="margin:6px">Відкриватиметься одним дотиком, як звичайна програма.</div>`;
+    };
+    draw("unknown");
+    try { if (typeof tg.checkHomeScreenStatus === "function") tg.checkHomeScreenStatus(draw); } catch (e) {}
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#addhome")) return;
+    try { tg.addToHomeScreen(); } catch (err) { toast("Ця версія Telegram не підтримує ярлики"); }
+  });
+  if (tg && typeof tg.onEvent === "function") {
+    try { tg.onEvent("homeScreenAdded", () => { toast("Додано на головний екран 📲"); renderHomeScreen(); }); } catch (e) {}
   }
   $("mobody").addEventListener("click", (e) => {
     const t = e.target.closest("[data-mod]"); if (t) { MO.page = t.dataset.mod; renderMore(); window.scrollTo(0, 0); return; }
@@ -1091,7 +1150,8 @@ select.inp{appearance:auto}
       }).join("") + `</div>` : `<div class="empty">Підписок немає. Додати нову можна в боті: 🔁 Підписки.</div>`;
     } else if (page === "funds") {
       h += `<div class="card"><div class="grid2" style="margin-top:0"><div class="pill"><div class="muted">👥 Спільні</div><div class="v">${fmt(d.shared)} ₴</div></div><div class="pill"><div class="muted">👤 Мої</div><div class="v">${fmt(d.mine)} ₴</div></div></div></div>`;
-      h += `<div class="group" style="margin-top:14px">` + d.funds.map((f) => `<div class="trow"><span class="chk" style="border:0;font-size:20px" aria-hidden="true">${esc(f.emoji)}</span><button type="button" class="tbody" data-act="fund" data-id="${esc(f.id)}"><span class="t1">${esc(f.name)} <span class="muted">${f.personal ? "👤 мій" : "👥 спільний"}</span></span><span class="t2"><b style="color:var(--text)">${fmt(f.balance)} ₴</b> · натисни, щоб відкласти чи зняти</span></button></div>`).join("") + `</div>`;
+      h += `<button type="button" class="btn ghost2" data-act="fundUndo" style="width:100%;margin-top:14px">↩️ Скасувати мою останню операцію</button>`;
+      h += `<div class="group" style="margin-top:14px">` + d.funds.map((f) => `<div class="trow"><span class="chk" style="border:0;font-size:20px" aria-hidden="true">${esc(f.emoji)}</span><button type="button" class="tbody" data-act="fund" data-id="${esc(f.id)}"><span class="t1">${esc(f.name)} <span class="muted">${f.personal ? "👤 мій" : "👥 спільний"}</span></span><span class="t2"><b style="color:var(--text)">${fmt(f.balance)} ₴</b> · відкласти, зняти чи переказати</span></button></div>`).join("") + `</div>`;
     } else if (page === "crypto") {
       const pl = d.unrealized;
       h += `<div class="card"><div class="muted">Вартість портфеля</div><div class="big">${usd(d.value)}</div>
@@ -1103,7 +1163,7 @@ select.inp{appearance:auto}
       h += `<div class="hint" style="margin:6px">Купівлі й продажі, ревізія та «де зберігається» — у боті: 🏦 → 🪙 Крипта.</div>`;
     } else if (page === "car") {
       if (d.cars.length > 1) h += `<select class="inp" id="carsel" style="margin-top:10px">${d.cars.map((c) => `<option value="${esc(c.id)}"${c.id === d.carId ? " selected" : ""}>${esc(c.emoji + " " + c.name)}</option>`).join("")}</select>`;
-      h += `<div class="card"><div class="muted">Поточний пробіг</div><div class="big">${d.current ? fmt(d.current.km) + " км" : "—"}</div>${d.current && d.current.date ? `<div class="muted">записано ${dm(d.current.date)}</div>` : ""}<button type="button" class="btn ghost2" data-act="carKm" style="width:100%;margin-top:12px">📍 Вказати пробіг</button></div>`;
+      h += `<div class="card"><div class="muted">Поточний пробіг</div><div class="big">${d.current ? fmt(d.current.km) + " км" : "—"}</div>${d.current && d.current.date ? `<div class="muted">записано ${dm(d.current.date)}</div>` : ""}<div class="grid2"><button type="button" class="btn ghost2" data-act="carKm">📍 Пробіг</button><button type="button" class="btn" data-act="carTo">🔧 ТО / ремонт</button></div></div>`;
       const st = { overdue: ["b-red", "⚠️"], soon: ["b-or", "⏳"], ok: ["b-gr", "✅"], none: ["", "▫️"] };
       h += `<div class="sec">Регламент ТО</div><div class="group">` + d.items.map((it) => {
         const parts = [];
@@ -1113,7 +1173,17 @@ select.inp{appearance:auto}
         return `<div class="trow"><span class="chk" style="border:0;font-size:18px" aria-hidden="true">${st[it.status][1]}</span><div class="tbody"><span class="t1">${esc(it.name)} ${parts.length ? `<span class="badge ${st[it.status][0]}">${parts.join(" · ")}</span>` : ""}</span><span class="t2">${esc(last)}</span></div></div>`;
       }).join("") + `</div>`;
       if (d.log.length) h += `<div class="sec">Останні записи</div><div class="group">` + d.log.map((r) => `<div class="trow"><div class="tbody"><span class="t1">${esc(r.what)}</span><span class="t2">${r.km ? fmt(r.km) + " км" : ""}${r.date ? " · " + dm(r.date) : ""}${r.amount ? " · " + fmt(r.amount) + " ₴" : ""}</span></div></div>`).join("") + `</div>`;
-      h += `<div class="hint" style="margin:10px 6px">ТО й ремонт записуються витратою «Авто: ТО/ремонт авто» або в боті: 🚗 → 🔧 Записати ТО.</div>`;
+
+    } else if (page === "trip") {
+      if (!d.trip) {
+        h += `<div class="card"><div class="muted">Зараз немає активної подорожі.</div><button type="button" class="btn" data-act="tripStart" style="width:100%;margin-top:12px">🧳 Почати подорож</button><div class="hint">Поки подорож активна, її витрати йдуть в окремий аркуш і в статистиці рахуються окремо від звичайного життя.</div></div>`;
+      } else {
+        const t = d.trip, max = Math.max(1, ...t.by.map((x) => x.amount));
+        h += `<div class="card"><div class="muted">✈️ ${esc(t.name)} — усього</div><div class="big">${fmt(t.total)} ₴</div><button type="button" class="btn" data-act="tripAdd" style="width:100%;margin-top:12px">➕ Витрата в подорож</button></div>`;
+        if (t.by.length) h += `<div class="card"><h3>За категоріями</h3>` + t.by.map((x) => `<div class="cat"><div class="row"><span>${esc(x.name)}</span><b>${fmt(x.amount)} ₴</b></div><div class="bar"><i style="width:${Math.max(2, x.amount / max * 100)}%"></i></div></div>`).join("") + `</div>`;
+        if (t.items.length) h += `<div class="sec">Записи</div><div class="group">` + t.items.map((x, i) => `<button type="button" class="tx" data-act="tripItem" data-id="${i}"><span class="mid"><span class="t1">${esc(x.t || x.c)}</span><span class="t2">${esc(x.c.replace("Подорожі: ", ""))} · ${esc(x.u)}${x.d ? " · " + x.d.slice(8, 10) + "." + x.d.slice(5, 7) : ""}</span></span><span class="sum">−${fmt(x.a)} ₴</span></button>`).join("") + `</div>`;
+        h += `<button type="button" class="btn ghost" data-act="tripEnd" style="width:100%;margin-top:16px">🏁 Завершити подорож</button>`;
+      }
     } else if (page === "projects") {
       if (!d.projects.length) h += `<div class="empty">Активних проєктів немає. Створити — у боті: 🏗️ Проєкти.</div>`;
       d.projects.forEach((p) => {
@@ -1143,11 +1213,49 @@ select.inp{appearance:auto}
     if (act === "fund") {
       const f = d.funds.find((i) => i.id === id); if (!f) return;
       let op = "deposit";
-      gopen({ title: `${f.emoji} ${f.name}`, body: `<div class="muted">Баланс: ${fmt(f.balance)} ₴</div><label class="f">Дія</label><div class="seg" id="gop"><button type="button" data-o="deposit" class="on">💰 Відкласти</button><button type="button" data-o="withdraw">💸 Зняти</button></div><label class="f" for="gamount">Сума, ₴</label><input class="inp amount" id="gamount" inputmode="decimal" placeholder="0"><label class="f" for="gdesc">Коментар</label><input class="inp" id="gdesc" maxlength="150">`,
-        focus: "gamount", init: () => $("gop").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; op = b.dataset.o; [...$("gop").children].forEach((x) => x.classList.toggle("on", x === b)); }),
-        actions: [{ label: "Зберегти", run: async () => { const r = await call("fundOp", { op, fundId: id, amount: $("gamount").value.replace(",", "."), desc: $("gdesc").value }); return `Готово ✅ Баланс: ${fmt(r.balance)} ₴`; } }], after: () => loadMod("funds") });
+      const others = d.funds.filter((x) => x.id !== f.id);
+      gopen({ title: `${f.emoji} ${f.name}`, body: `<div class="muted">Баланс: ${fmt(f.balance)} ₴</div><label class="f">Дія</label><div class="seg" id="gop"><button type="button" data-o="deposit" class="on">💰 Відкласти</button><button type="button" data-o="withdraw">💸 Зняти</button>${others.length ? `<button type="button" data-o="transfer">🔄 Переказ</button>` : ""}</div><div id="gto" class="hidden"><label class="f" for="gtofund">Куди переказати</label><select class="inp" id="gtofund">${others.map((x) => `<option value="${esc(x.id)}">${esc(x.emoji + " " + x.name)} (${x.personal ? "мій" : "спільний"}) · ${fmt(x.balance)} ₴</option>`).join("")}</select></div><label class="f" for="gamount">Сума, ₴</label><input class="inp amount" id="gamount" inputmode="decimal" placeholder="0"><label class="f" for="gdesc">Коментар</label><input class="inp" id="gdesc" maxlength="150">`,
+        focus: "gamount", init: () => $("gop").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; op = b.dataset.o; [...$("gop").children].forEach((x) => x.classList.toggle("on", x === b)); $("gto").classList.toggle("hidden", op !== "transfer"); }),
+        actions: [{ label: "Зберегти", run: async () => { const r = await call("fundOp", { op, fundId: id, toFundId: $("gtofund") ? $("gtofund").value : "", amount: $("gamount").value.replace(",", "."), desc: $("gdesc").value }); return `Готово ✅ Баланс: ${fmt(r.balance)} ₴`; } }], after: () => loadMod("funds") });
       return;
     }
+    if (act === "fundUndo") {
+      (async () => {
+        try {
+          const r = await call("fundUndoInfo");
+          if (!r.op) { toast("У тебе ще немає операцій із заощадженнями"); return; }
+          gopen({ title: "↩️ Скасувати операцію?", body: `<div>${esc(r.op.text)}</div>`, actions: [{ label: "✅ Так, скасувати", run: async () => { await call("fundUndo", { opId: r.op.opId }); return "Операцію скасовано ↩️"; } }], after: () => loadMod("funds") });
+        } catch (e) { toast(errText(e)); }
+      })();
+      return;
+    }
+    if (act === "carTo") {
+      const icon = { overdue: "⚠️", soon: "⏳", ok: "✅", none: "▫️" };
+      gopen({ title: "🔧 ТО / ремонт", body: `<div class="hint">Що зробили? Позначки ⚠️ ⏳ — що вже час за регламентом.</div><div class="checks">` + (d.toItems || []).map((x, i) => `<label><input type="checkbox" value="${esc(x.name)}" data-ti="${i}"> ${icon[x.status] || ""} ${esc(x.label)}</label>`).join("") + `</div>
+        <label class="f" for="gextra">Інше (необов'язково)</label><input class="inp" id="gextra" placeholder="напр. заміна лампи ближнього світла">
+        <div class="grid2" style="margin-top:0"><div><label class="f" for="gkm">Пробіг, км</label><input class="inp" id="gkm" inputmode="numeric" placeholder="${d.current ? d.current.km : ""}"></div><div><label class="f" for="gamount">Сума, ₴</label><input class="inp" id="gamount" inputmode="decimal" placeholder="0"></div></div>
+        <label class="f" for="gdate">Дата</label><input class="inp" id="gdate" type="date" value="${todayStr()}">`,
+        actions: [{ label: "Записати", run: async () => { const sel = [...document.querySelectorAll("#gbody .checks input:checked")].map((x) => x.value); const r = await call("carToSave", { carId: d.carId, sel, extra: $("gextra").value, km: $("gkm").value, amount: $("gamount").value, date: $("gdate").value }); return r.lower ? "Записано. ⚠️ Пробіг менший за попередній" : "Записано ✅"; } }], after: () => loadMod("car") });
+      return;
+    }
+    if (act === "tripStart") {
+      gopen({ title: "🧳 Нова подорож", body: `<label class="f" for="gname">Назва</label><input class="inp" id="gname" placeholder="напр. Карпати 2027" maxlength="60">`, focus: "gname",
+        actions: [{ label: "Почати", run: async () => { await call("tripStart", { name: $("gname").value }); return "Подорож розпочата ✈️"; } }], after: () => loadMod("trip") });
+      return;
+    }
+    if (act === "tripAdd") {
+      let cat = "Інше";
+      gopen({ title: `✈️ ${d.trip.name}`, body: `<label class="f">Категорія</label><div class="subs" id="gcats">${d.cats.map((c) => `<button type="button" data-c="${esc(c.label)}" class="${c.label === cat ? "on" : ""}">${esc(c.emoji)} ${esc(c.label)}</button>`).join("")}</div>
+        <label class="f" for="gamount">Сума, ₴</label><input class="inp amount" id="gamount" inputmode="decimal" placeholder="0"><label class="f" for="gdesc">Опис</label><input class="inp" id="gdesc" placeholder="готель, таксі…"><label class="f" for="gdate">Дата</label><input class="inp" id="gdate" type="date" value="${todayStr()}">`,
+        focus: "gamount", init: () => $("gcats").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cat = b.dataset.c; [...$("gcats").children].forEach((x) => x.classList.toggle("on", x === b)); }),
+        actions: [{ label: "Записати", run: async () => { await call("tripAdd", { cat, amount: $("gamount").value.replace(",", "."), desc: $("gdesc").value, date: $("gdate").value }); return "Записано ✈️"; } }], after: () => loadMod("trip") });
+      return;
+    }
+    if (act === "tripEnd") {
+      gopen({ title: "🏁 Завершити подорож?", body: `<div>«${esc(d.trip.name)}» — ${fmt(d.trip.total)} ₴. Дані лишаться в таблиці, але подорож перестане бути активною.</div>`, actions: [{ label: "Так, завершити", run: async () => { await call("tripEnd"); return "Подорож завершено 🏁"; } }], after: () => loadMod("trip") });
+      return;
+    }
+    if (act === "tripItem") { openForm(d.trip.items[Number(id)]); return; }
     if (act === "carKm") {
       gopen({ title: "📍 Поточний пробіг", body: `<label class="f" for="gkm">Пробіг, км</label><input class="inp amount" id="gkm" inputmode="numeric" placeholder="${d.current ? d.current.km : ""}">`, focus: "gkm",
         actions: [{ label: "Зберегти", run: async () => { const r = await call("carKm", { carId: d.carId, km: $("gkm").value }); return r.lower ? `Збережено. ⚠️ Менше за попередній (${fmt(r.prevKm)} км) — перевір` : "Пробіг збережено ✅"; } }], after: () => loadMod("car") });
@@ -1289,14 +1397,14 @@ select.inp{appearance:auto}
       return { sort: "date", ym: b.ym, items, total: items.length };
     }
     if (method === "overview") {
-      const o = { ym: b.ym, who: b.who, income: 0, regular: 0, projects: 0, trips: 0, cats: [], big: [], months: [] };
+      const o = { ym: b.ym, who: b.who, period: b.period === "year" ? "year" : "month", prevRegular: 31200, forecast: b.period === "year" ? null : 41800, income: 0, regular: 0, projects: 0, trips: 0, cats: [], big: [], months: [] };
       const cats = {}, big = {};
       D.tx.filter((t) => inMonth(t, b.ym) && byWho(t)).forEach((t) => {
         if (t.k === "income") o.income += t.a;
         else if (t.k === "regular") { o.regular += t.a; const c = topCat(t.c); cats[c] = (cats[c] || 0) + t.a; }
         else { o.trips += t.a; big[t.s] = (big[t.s] || 0) + t.a; }
       });
-      o.cats = Object.keys(cats).sort((a, c) => cats[c] - cats[a]).map((n) => ({ name: n, emoji: (D.cats.expense.find((x) => x.name === n) || {}).emoji || "📦", amount: cats[n] }));
+      o.cats = Object.keys(cats).sort((a, c) => cats[c] - cats[a]).map((n, i) => ({ name: n, emoji: (D.cats.expense.find((x) => x.name === n) || {}).emoji || "📦", amount: cats[n], prev: Math.round(cats[n] * (i % 2 ? 1.3 : 0.8)) }));
       o.big = Object.keys(big).map((k) => ({ kind: "trip", name: "✈️ " + k.replace("Подорож - ", ""), amount: big[k] }));
       for (let i = 5; i >= 0; i--) {
         const ym = ymShift(b.ym, -i);
@@ -1327,11 +1435,19 @@ select.inp{appearance:auto}
       { coin: "BTC", qty: 0.12, price: 98000, avg: 42000, value: 11760, pl: 6720, plPct: 133, mult: 2.3, rocket: false, share: 63.7, location: "Ledger" },
       { coin: "ZEC", qty: 30, price: 92, avg: 4, value: 2760, pl: 2640, plPct: 2200, mult: 23, rocket: true, share: 15, location: "Binance" },
       { coin: "ATOM", qty: 400, price: 6.2, avg: 9.8, value: 2480, pl: -1440, plPct: -37, mult: 0.6, rocket: false, share: 13.4, location: "Keplr" }], unpriced: [{ coin: "XYZ" }] };
-    if (method === "car") return { cars: [{ id: "c1", name: "Chevrolet Lacetti", emoji: "🚗" }], carId: "c1", current: { km: 377900, date: "2026-12-20" }, items: [
+    if (method === "car") return { toItems: [{ name: "Масло двигуна", label: "Масло двигуна", status: "soon" }, { name: "Передні колодки", label: "Передні колодки", status: "overdue" }, { name: "Повітряний фільтр", label: "Повітряний фільтр", status: "ok" }, { name: "Свічки запалювання", label: "Свічки запалювання", status: "ok" }], cars: [{ id: "c1", name: "Chevrolet Lacetti", emoji: "🚗" }], carId: "c1", current: { km: 377900, date: "2026-12-20" }, items: [
       { name: "Передні колодки", status: "overdue", kmLeft: -17900, daysLeft: null, lastWhat: "колодки передні", lastKm: 320000, lastDate: "" },
       { name: "Масло двигуна", status: "soon", kmLeft: 1655, daysLeft: 140, lastWhat: "ТО", lastKm: 375555, lastDate: "2026-11-20" },
       { name: "Гальмівна рідина", status: "ok", kmLeft: null, daysLeft: 695, lastWhat: "ТО", lastKm: 375555, lastDate: "2026-11-20" }], log: [{ date: "2026-12-20", km: 377900, what: "📍 Поточний пробіг", amount: 0 }, { date: "2026-11-20", km: 375555, what: "ТО: масло, фільтри", amount: 4200 }] };
     if (method === "carKm") return { ok: true, lower: false };
+    if (method === "carToSave") return { ok: true, desc: (b.sel || []).concat(b.extra ? [b.extra] : []).join(", ") };
+    if (method === "fundUndoInfo") return { op: { opId: "x1", text: "💰 Внесок: 1 000 грн — Inzhur (25.12.2026)" } };
+    if (method === "fundUndo") return { ok: true };
+    if (method === "trip") return { trip: D.trip || null, cats: [{ label: "Житло", emoji: "🏨" }, { label: "Ресторани", emoji: "🍽️" }, { label: "Транспорт", emoji: "🚕" }, { label: "Квитки/Атракції", emoji: "🎟️" }, { label: "Інше", emoji: "📦" }, { label: "Продукти", emoji: "🛒" }] };
+    if (method === "tripStart") { D.trip = { name: b.name, total: 0, by: [], items: [] }; return { ok: true }; }
+    if (method === "tripAdd") { const a = parseFloat(b.amount); D.trip.total += a; const x = D.trip.by.find((y) => y.name === b.cat); if (x) x.amount += a; else D.trip.by.push({ name: b.cat, amount: a }); D.trip.items.unshift({ s: "Подорож - " + D.trip.name, r: D.trip.items.length + 2, d: (b.date || todayStr()) + "T12:00", u: "Ігор", a, c: "Подорожі: " + b.cat, t: b.desc, k: "trip" }); return { ok: true }; }
+    if (method === "tripEnd") { D.trip = null; return { ok: true }; }
+    if (method === "catDetail") { const items = D.tx.filter((t) => t.k === "regular" && t.d.slice(0, 7) === b.ym.slice(0, 7) && topCat(t.c) === b.cat); const subs = {}; items.forEach((t) => { const sb = t.c.indexOf(":") >= 0 ? t.c.split(":")[1].trim() : "Без підкатегорії"; subs[sb] = (subs[sb] || 0) + t.a; }); return { cat: b.cat, total: items.reduce((a, t) => a + t.a, 0), subs: Object.keys(subs).map((n) => ({ name: n, amount: subs[n] })), items }; }
     if (method === "projects") {
       return { projects: [{ id: "pr1", name: "Hyundai Tucson 2022", emoji: "🚙", currency: "USD", personal: false, stages: [
         { id: "s1", name: "Лот на аукціоні", plan: 15000, paid: 15000 }, { id: "s2", name: "Доставка в Україну", plan: 1800, paid: 0 }, { id: "s3", name: "Розмитнення", plan: 3500, paid: 1200 }] }] };
