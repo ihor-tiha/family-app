@@ -20,6 +20,26 @@
   --soft: color-mix(in srgb, var(--accent) 14%, var(--card));
   --good: #1f8a3a;
 }
+html.th-light{--bg:#f2f3f6;--card:#fff;--text:#111827;--hint:#5b6472;--danger:#c62828;color-scheme:light}
+html.th-dark{--bg:#0f1115;--card:#1b1e24;--text:#e8eaed;--hint:#9aa0a8;--danger:#ff6b6b;--good:#4cc76a;color-scheme:dark}
+html.th-dark .b-or{background:#4a3410;color:#ffd08a}html.th-dark .b-gr{background:#173a22;color:#8fe0a6}html.th-dark .demo{background:#3b3214;color:#f3dc8e}
+html.ac-blue{--accent:#1d6fb8;--link:#1d6fb8;--accent-text:#fff}html.th-dark.ac-blue{--accent:#3d8fe0;--link:#6aaaf0}
+html.ac-green{--accent:#1f8a4c;--link:#1f8a4c;--accent-text:#fff}html.th-dark.ac-green{--accent:#2fa862;--link:#55c584}
+html.ac-violet{--accent:#6b46c1;--link:#6b46c1;--accent-text:#fff}html.th-dark.ac-violet{--accent:#8b6be0;--link:#a78bfa}
+html.ac-orange{--accent:#c25e0a;--link:#c25e0a;--accent-text:#fff}html.th-dark.ac-orange{--accent:#e07b24;--link:#f59e4b}
+html.ac-pink{--accent:#c2306e;--link:#c2306e;--accent-text:#fff}html.th-dark.ac-pink{--accent:#e0508e;--link:#f07aac}
+html.ac-teal{--accent:#0f7c80;--link:#0f7c80;--accent-text:#fff}html.th-dark.ac-teal{--accent:#1aa3a8;--link:#4cc6ca}
+html.fs .wrap{padding-top:calc(16px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
+html.fs .sheet{max-height:calc(92vh - var(--tg-safe-area-inset-top,0px) - var(--tg-content-safe-area-inset-top,0px))}
+html.big-font body{zoom:1.1}
+html.hide-sums .big,html.hide-sums .pill .v,html.hide-sums .sum,html.hide-sums .cat .row b,html.hide-sums .kv b,html.hide-sums .chart small,html.hide-sums .money{filter:blur(7px);transition:filter .15s}
+html.hide-sums .card:active .big,html.hide-sums .card:active .pill .v{filter:none}
+.opt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opt button{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 12px;font-size:14px}
+.opt button.on{border-color:var(--accent);background:var(--soft);font-weight:600}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.sw input{width:46px;height:26px;accent-color:var(--accent)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -293,13 +313,70 @@ select.inp{appearance:auto}
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Math.round(n).toLocaleString("uk-UA").replace(/,/g, " ");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+  const haptic = (t) => { if (window.__prefs && window.__prefs.haptic === false) return; try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem("fa_" + k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("fa_" + k, JSON.stringify(v)); } catch (e) {} },
   };
 
   if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+
+  // ================= ⚙️ НАЛАШТУВАННЯ (особисті) =================
+  const PREF_DEFAULTS = { theme: "tg", accent: "tg", startTab: "last", who: "last", font: "normal", fullscreen: false, haptic: true, sumsHidden: false };
+  const P = Object.assign({}, PREF_DEFAULTS, store.get("prefs") || {});
+  window.__prefs = P;
+  const isMobile = () => tg && /android|ios/i.test(tg.platform || "");
+  function toHex(c) {
+    const m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return null;
+    return "#" + m.slice(0, 3).map((x) => ("0" + Math.round(+x).toString(16)).slice(-2)).join("");
+  }
+  // Смуга Telegram угорі й панель знизу — того ж кольору, що й фон застосунку
+  function syncTelegramColors() {
+    if (!tg) return;
+    const hex = toHex(getComputedStyle(document.body).backgroundColor);
+    const ver = (v) => typeof tg.isVersionAtLeast === "function" && tg.isVersionAtLeast(v);
+    try {
+      if (P.theme === "tg") {
+        if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("secondary_bg_color");
+        if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("secondary_bg_color");
+        if (ver("7.10") && typeof tg.setBottomBarColor === "function") tg.setBottomBarColor("secondary_bg_color");
+      } else if (hex) {
+        if (typeof tg.setHeaderColor === "function") tg.setHeaderColor(hex);
+        if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor(hex);
+        if (ver("7.10") && typeof tg.setBottomBarColor === "function") tg.setBottomBarColor(hex);
+      }
+    } catch (e) {}
+  }
+  function applyPrefs() {
+    const h = document.documentElement;
+    h.classList.remove("th-light", "th-dark");
+    if (P.theme !== "tg") h.classList.add("th-" + P.theme);
+    [...h.classList].filter((c) => c.indexOf("ac-") === 0).forEach((c) => h.classList.remove(c));
+    if (P.accent !== "tg") h.classList.add("ac-" + P.accent);
+    h.classList.toggle("big-font", P.font === "large");
+    h.classList.toggle("hide-sums", !!P.sumsHidden);
+    try {
+      if (isMobile() && typeof tg.requestFullscreen === "function" && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) {
+        if (P.fullscreen && !tg.isFullscreen) tg.requestFullscreen();
+        if (!P.fullscreen && tg.isFullscreen) tg.exitFullscreen();
+      }
+    } catch (e) {}
+    h.classList.toggle("fs", !!(tg && tg.isFullscreen));
+    requestAnimationFrame(syncTelegramColors);
+  }
+  let prefTimer = null;
+  function setPref(k, v) {
+    P[k] = v; store.set("prefs", P); applyPrefs();
+    clearTimeout(prefTimer);
+    prefTimer = setTimeout(() => { call("prefsSet", P).catch(() => {}); }, 600);
+  }
+  applyPrefs();
+  if (tg && typeof tg.onEvent === "function") {
+    try {
+      tg.onEvent("themeChanged", () => requestAnimationFrame(syncTelegramColors));
+      tg.onEvent("fullscreenChanged", () => document.documentElement.classList.toggle("fs", !!tg.isFullscreen));
+    } catch (e) {}
+  }
   if (DEMO) $("demo").classList.remove("hidden");
 
   // ---------- API ----------
@@ -358,7 +435,7 @@ select.inp{appearance:auto}
   }
   $("who").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    S.who = b.dataset.id; store.set("who", S.who); renderWho(); load();
+    S.who = b.dataset.id; S.whoPicked = true; store.set("who", S.who); renderWho(); load();
   });
   const yearMode = () => S.tab === "ov" && S.period === "year";
   $("prev").onclick = () => { S.ym = ymShift(S.ym, yearMode() ? -12 : -1); load(); };
@@ -398,9 +475,9 @@ select.inp{appearance:auto}
     let cmp = "";
     if (o.prevRegular) {
       const d = (o.regular - o.prevRegular) / o.prevRegular * 100;
-      cmp = `<div class="muted" style="margin-top:4px">${d > 0 ? "📈" : "📉"} на ${Math.abs(d).toFixed(0)}% ${d > 0 ? "більше" : "менше"}, ніж ${esc(prevName)} (${fmt(o.prevRegular)} ₴)</div>`;
+      cmp = `<div class="muted money" style="margin-top:4px">${d > 0 ? "📈" : "📉"} на ${Math.abs(d).toFixed(0)}% ${d > 0 ? "більше" : "менше"}, ніж ${esc(prevName)} (${fmt(o.prevRegular)} ₴)</div>`;
     }
-    if (o.forecast) cmp += `<div class="muted">🔮 Прогноз до кінця місяця: ~${fmt(o.forecast)} ₴</div>`;
+    if (o.forecast) cmp += `<div class="muted money">🔮 Прогноз до кінця місяця: ~${fmt(o.forecast)} ₴</div>`;
     let h = `<div class="card">
       <div class="muted">🏠 Звичайні витрати за ${yr ? "рік" : "місяць"}</div>
       <div class="big">${fmt(o.regular)} ₴</div>${cmp}
@@ -1084,6 +1161,7 @@ select.inp{appearance:auto}
     ["car", "🚗", "Авто", "Регламент ТО, пробіг"],
     ["projects", "🏗️", "Проєкти", "Етапи й оплати"],
     ["trip", "✈️", "Подорожі", "Витрати поїздки"],
+    ["settings", "⚙️", "Налаштування", "Тема, колір, вигляд"],
   ];
   function renderMore() {
     store.set("mopage", MO.page);
@@ -1094,6 +1172,7 @@ select.inp{appearance:auto}
     }
     const m = MODS.find((x) => x[0] === MO.page);
     const head = `<div class="backbar"><button type="button" data-mod="">‹ Ще</button></div><div class="tdhead">${m[1]} ${m[2]}</div>`;
+    if (MO.page === "settings") { $("mobody").innerHTML = head + `<div id="mocontent"></div>`; drawSettings(); return; }
     const cached = MO.cache[MO.page] || store.get("mo_" + MO.page);
     $("mobody").innerHTML = head + `<div id="mocontent"></div>`;
     if (cached) drawMod(MO.page, cached); else skeleton($("mocontent"));
@@ -1196,6 +1275,31 @@ select.inp{appearance:auto}
     }
     el.innerHTML = h;
   }
+  function drawSettings() {
+    const el = $("mocontent"); if (!el) return;
+    const opt = (key, list) => `<div class="opt" data-pref="${key}">` + list.map(([v, l]) => `<button type="button" data-v="${esc(String(v))}" class="${String(P[key]) === String(v) ? "on" : ""}">${l}</button>`).join("") + `</div>`;
+    const sw = (key, title, hint, disabled) => `<label class="sw"><span><b>${title}</b>${hint ? `<br><span class="muted">${hint}</span>` : ""}</span><input type="checkbox" data-sw="${key}"${P[key] ? " checked" : ""}${disabled ? " disabled" : ""}></label>`;
+    const fsOk = isMobile() && typeof tg.requestFullscreen === "function" && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0");
+    const dot = (c) => `<span class="dot" style="background:${c}"></span>`;
+    el.innerHTML = `<div class="muted" style="margin:6px 4px">Налаштування особисті — кожен бачить свої, на всіх своїх пристроях.</div>
+      <div class="card"><h3>🎨 Тема</h3>${opt("theme", [["tg", "Як у Telegram"], ["light", "☀️ Світла"], ["dark", "🌙 Темна"]])}
+        <h3 style="margin-top:16px">Колір кнопок</h3>${opt("accent", [["tg", "Як у Telegram"], ["blue", dot("#1d6fb8") + "Синій"], ["green", dot("#1f8a4c") + "Зелений"], ["violet", dot("#6b46c1") + "Фіолетовий"], ["orange", dot("#c25e0a") + "Помаранчевий"], ["pink", dot("#c2306e") + "Рожевий"], ["teal", dot("#0f7c80") + "Бірюзовий"]])}
+        <h3 style="margin-top:16px">Розмір тексту</h3>${opt("font", [["normal", "Звичайний"], ["large", "Більший"]])}</div>
+      <div class="card"><h3>🚀 Відкриття</h3><div class="muted">Яка вкладка відкривається першою</div>${opt("startTab", [["last", "Остання відкрита"], ["ov", "Огляд"], ["td", "Справи"], ["sh", "Покупки"], ["tx", "Транзакції"], ["mo", "Ще"]])}
+        <div class="muted" style="margin-top:14px">Бюджет за замовчуванням показує</div>${opt("who", [["last", "Як востаннє"], ["f", "👥 Сім'ю"], ["me", "👤 Тільки мене"]])}</div>
+      <div class="card" style="padding-top:6px">
+        ${sw("fullscreen", "Повний екран на телефоні", fsOk ? "Без смуги Telegram угорі — більше місця" : "Доступно лише в Telegram на телефоні (версія 8.0+)", !fsOk)}
+        ${sw("sumsHidden", "Приховувати суми", "Суми розмиті — зручно, коли поруч люди. Натисни й тримай картку, щоб побачити")}
+        ${sw("haptic", "Вібрація", "Легкий відгук при збереженні й відмітці")}
+      </div>
+      <button type="button" class="btn ghost2" id="prefreset" style="width:100%;margin-top:14px">↩️ Скинути налаштування</button>`;
+    el.querySelectorAll("[data-pref]").forEach((g) => g.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      setPref(g.dataset.pref, b.dataset.v); drawSettings();
+    }));
+    el.querySelectorAll("[data-sw]").forEach((c) => c.addEventListener("change", () => { setPref(c.dataset.sw, c.checked); haptic("success"); }));
+    $("prefreset").onclick = () => { Object.keys(PREF_DEFAULTS).forEach((k) => (P[k] = PREF_DEFAULTS[k])); setPref("theme", "tg"); drawSettings(); toast("Налаштування скинуто"); };
+  }
   function modAction(act, id) {
     const d = MO.cache[MO.page] || store.get("mo_" + MO.page);
     if (act === "cryptoRefresh") { toast("Оновлюю ціни…"); loadMod("crypto", true); return; }
@@ -1278,11 +1382,17 @@ select.inp{appearance:auto}
   (async function start() {
     const me = store.get("me");
     if (me) { S.me = me; S.family = me.family; renderWho(); }
-    const savedTab = store.get("tab");
+    if (P.who === "f") S.who = "f";
+    else if (P.who === "me" && S.me) S.who = S.me.id;
+    renderWho();
+    const savedTab = P.startTab === "last" ? store.get("tab") : P.startTab;
     if (["td", "tx", "sh", "mo"].indexOf(savedTab) !== -1) setTab(savedTab); else load();
     try {
       const fresh = await call("me");
-      S.me = fresh; S.family = fresh.family; store.set("me", fresh); renderWho();
+      S.me = fresh; S.family = fresh.family; store.set("me", fresh);
+      if (fresh.prefs && Object.keys(fresh.prefs).length) { Object.assign(P, fresh.prefs); store.set("prefs", P); applyPrefs(); }
+      if (P.who === "me" && S.who !== S.me.id && !S.whoPicked) { S.who = S.me.id; load(); }
+      renderWho();
     } catch (e) { toast(errText(e)); }
     try {
       S.cats = store.get("cats");
@@ -1387,6 +1497,7 @@ select.inp{appearance:auto}
     const inMonth = (t, ym) => t.d.slice(0, 7) === ym;
     const byWho = (t) => !b.who || b.who === "f" || t.uid === b.who;
     if (method === "me") return D.me;
+    if (method === "prefsSet") return { prefs: b };
     if (method === "cats") return D.cats;
     if (method === "tx") {
       if (b.sort === "entered") {
