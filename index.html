@@ -406,6 +406,7 @@ select.inp{appearance:auto}
     forbidden: "Немає доступу для цього акаунта.",
     changed: "Запис уже змінили в таблиці — оновлюю список.",
     bad_amount: "Перевір суму.",
+    unknown_method: "Сервер застосунку старіший за сторінку: введи в дію нову версію «Mini App API» (MiniApp.gs).",
     project_row: "Платіж проєкту змінюй у боті: 🏗️ Проєкти → проєкт → платежі.",
     rate_unavailable: "Не вдалося отримати курс НБУ. Введи суму в гривнях або спробуй пізніше.",
     not_found: "Не знайдено — можливо, вже змінили. Оновлюю.",
@@ -429,7 +430,14 @@ select.inp{appearance:auto}
     clearTimeout(toast._t);
     toast._t = setTimeout(() => (t.style.display = "none"), 2600);
   }
-  function errText(e) { return ERR[e && e.message] || "Помилка зв'язку. Спробуй ще раз."; }
+  // Невідома відповідь сервера — показуємо її код (так легше знайти причину);
+  // «Помилка зв'язку» — лише коли запит справді не дійшов.
+  function errText(e) {
+    const m = String((e && e.message) || "");
+    if (ERR[m]) return ERR[m];
+    if (!m || /failed to fetch|networkerror|load failed|network request failed|json/i.test(m)) return "Помилка зв'язку. Спробуй ще раз.";
+    return `Помилка сервера: ${m.slice(0, 120)}`;
+  }
 
   // ---------- стан ----------
   const now = new Date();
