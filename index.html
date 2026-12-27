@@ -39,6 +39,18 @@ html.hide-sums .card:active .big,html.hide-sums .card:active .pill .v{filter:non
 .opt button.on{border-color:var(--accent);background:var(--soft);font-weight:600}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .sw input{width:46px;height:26px;accent-color:var(--accent)}
+#gmodal .overlay{z-index:12}#gmodal .sheet{z-index:13}
+.emgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-height:230px;overflow-y:auto;margin-top:8px;padding:2px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.emgrid button{border:0;background:transparent;font-size:24px;height:40px;border-radius:8px;padding:0}
+.emgrid button.on{background:var(--soft);outline:2px solid var(--accent)}
+.emgrp{grid-column:1/-1;font-size:11.5px;color:var(--hint);padding:6px 4px 2px;text-align:left}
+.empick{display:flex;gap:8px;align-items:center}
+.empick .cur{font-size:30px;width:52px;height:52px;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--bg);flex-shrink:0}
+.catrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.catrow .nm{flex:1;font-weight:600}
+.xbtn{border:0;background:transparent;color:var(--hint);font-size:16px;width:36px;height:36px;border-radius:10px}
+.subchip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:14px;padding:3px 4px 3px 10px;font-size:13px;margin:0 6px 6px 0;background:var(--bg)}
+.subchip button{border:0;background:transparent;color:var(--hint);width:24px;height:24px;font-size:12px;padding:0}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -403,6 +415,10 @@ select.inp{appearance:auto}
     not_enough: "У фонді немає стільки коштів.",
     bad_list: "Невідомий список.",
     trip_active: "Уже є активна подорож — спершу заверши її.",
+    bad_name: "Назва — від 1 до 20 символів.",
+    bad_emoji: "Обери емодзі (1–3 емодзі, без тексту).",
+    duplicate: "Така категорія вже є.",
+    last_category: "Остання категорія — її не можна прибрати.",
     no_trip: "Активної подорожі немає.",
     empty: "Немає що записати.",
   };
@@ -608,7 +624,8 @@ select.inp{appearance:auto}
     if (!S.cats) { $("fcats").innerHTML = `<div class="muted">Завантажую категорії…</div>`; $("fsubs").innerHTML = ""; return; }
     let list = F.type === "income" ? S.cats.income : S.cats.expense;
     if (F.type === "expense" && !F.edit && S.projects && S.projects.length) list = [{ name: PJ, emoji: "🏗️", label: "Проєкт" }].concat(list);
-    $("fcats").innerHTML = list.map((c) => `<button type="button" data-n="${esc(c.name)}" class="${F.top === c.name ? "on" : ""}"><span aria-hidden="true">${esc(c.emoji)}</span>${esc(c.label || c.name)}</button>`).join("");
+    $("fcats").innerHTML = list.map((c) => `<button type="button" data-n="${esc(c.name)}" class="${F.top === c.name ? "on" : ""}"><span aria-hidden="true">${esc(c.emoji)}</span>${esc(c.label || c.name)}</button>`).join("") +
+      (F.edit ? "" : `<button type="button" data-new="1"><span aria-hidden="true">➕</span>Нова</button>`);
     renderProjectBits();
     if (F.top === PJ) {
       $("fsubs").innerHTML = S.projects.map((p) => `<button type="button" data-pj="${esc(p.id)}" class="${F.pj === p.id ? "on" : ""}">${esc(p.emoji)} ${esc(p.name)}${p.personal ? " 👤" : ""}</button>`).join("");
@@ -616,17 +633,26 @@ select.inp{appearance:auto}
     }
     const top = F.type === "expense" ? list.find((c) => c.name === F.top) : null;
     $("fsubs").innerHTML = top && top.subs && top.subs.length
-      ? top.subs.map((s) => `<button type="button" data-v="${esc(s.value)}" class="${F.cat === s.value ? "on" : ""}">${esc(s.label)}</button>`).join("")
-      : (F.cat && F.cat !== F.top && F.type === "expense" ? `<button type="button" class="on" data-v="${esc(F.cat)}">${esc(F.cat)}</button>` : "");
+      ? top.subs.map((s) => `<button type="button" data-v="${esc(s.value)}" class="${F.cat === s.value ? "on" : ""}">${esc(s.label)}</button>`).join("") + `<button type="button" data-newsub="1">➕ підкатегорія</button>`
+      : (F.cat && F.cat !== F.top && F.type === "expense" ? `<button type="button" class="on" data-v="${esc(F.cat)}">${esc(F.cat)}</button>` : "") + (top && !F.edit ? `<button type="button" data-newsub="1">➕ підкатегорія</button>` : "");
   }
   $("fcats").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.new) {
+      openCatAdd({ scope: F.type === "income" ? "income" : "expense", parent: F.type === "expense" && F.top && F.top !== PJ ? F.top : "",
+        after: (value, parent) => { F.top = parent || value; F.cat = value; renderCats(); } });
+      return;
+    }
     F.top = b.dataset.n; F.cat = F.top === PJ ? "" : F.top;
     if (F.top !== PJ) { F.pj = ""; F.stage = ""; }
     renderCats();
   });
   $("fsubs").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.newsub) {
+      openCatAdd({ scope: "expense", parent: F.top, after: (value, parent) => { F.top = parent || F.top; F.cat = value; renderCats(); } });
+      return;
+    }
     if (b.dataset.pj) {
       F.pj = b.dataset.pj; F.stage = "";
       const p = curProject(); F.cur = p && p.currency === "USD" ? "USD" : "UAH";
@@ -1050,6 +1076,76 @@ select.inp{appearance:auto}
     finally { b.disabled = false; }
   });
 
+  // ================= 😀 вибір емодзі =================
+  const EMOJI_GROUPS = [
+    ["Їжа", "🥬 зелень овочі салат|🍎 яблуко фрукти|🍌 банан фрукти|🍇 виноград фрукти|🍓 полуниця ягоди|🍊 апельсин мандарин цитрус|🍋 лимон|🍉 кавун|🍐 груша|🥑 авокадо|🥕 морква овочі|🥔 картопля|🧅 цибуля|🧄 часник|🍅 помідор томат|🥒 огірок|🌶️ перець гострий|🌽 кукурудза|🍄 гриби|🥜 горіхи арахіс|🌰 каштан горіх|🍞 хліб бакалія випічка|🥐 круасан випічка|🥖 багет хліб|🧀 сир молочка|🥚 яйця|🥛 молоко молочка|🧈 масло|🍗 курка мʼясо|🥩 мʼясо стейк|🥓 бекон ковбаса|🐟 риба|🦐 креветки морепродукти|🍝 макарони паста|🍚 рис крупи|🥫 консерви|🧂 сіль спеції|🍯 мед|🍫 шоколад солодощі|🍬 цукерки солодощі|🍪 печиво|🍰 торт десерт|🍦 морозиво|🥤 сік напій|🧃 сік коробка|💧 вода|☕ кава|🍵 чай|🍺 пиво|🍷 вино алкоголь|🥃 віскі алкоголь|🍕 піца|🍔 бургер фастфуд|🌯 шаурма|🍣 суші|🍜 суп локшина|🥗 салат здорове|🍽️ ресторан кафе їжа|🛒 супермаркет покупки продукти|🧺 кошик ринок"],
+    ["Дім", "🏠 дім квартира|🏡 будинок дача|🔑 оренда ключі|💡 світло електрика|🔥 газ опалення|🚿 вода водоканал душ|🌡️ опалення тепло|📶 інтернет wifi|📱 телефон мобільний звʼязок|🛋️ меблі диван|🛏️ ліжко спальня|🪑 стілець меблі|🧹 прибирання|🧽 губка миття|🧴 побутова хімія засоби|🧻 папір туалетний|🪣 відро|🧺 пральня білизна|🔨 ремонт інструменти|🔧 ремонт ключ|🪛 викрутка|🎨 фарба|🪴 рослини вазони|💐 квіти|🔌 техніка розетка|📺 телевізор техніка|🧊 холодильник|🗑️ сміття|📦 посилка коробка інше|🧯 безпека|🛡️ страховка захист|🧸 дитячі іграшки"],
+    ["Транспорт", "🚗 авто машина|⛽ пальне бензин заправка|🅿️ паркування|🚕 таксі|🚌 автобус|🚇 метро|🚆 потяг залізниця|🚋 трамвай|🚲 велосипед|🛴 самокат|🏍️ мотоцикл|✈️ літак авіа|🚢 корабель пором|🛞 шини колеса|🧰 ремонт авто ТО|🧼 мийка|🚦 штраф дорога|🛣️ дорога платна|🗺️ карта маршрут|🚚 доставка вантаж"],
+    ["Здоров'я і краса", "💊 ліки аптека|🩺 лікар|🦷 стоматолог зуби|🏥 лікарня|🧪 аналізи|💉 щеплення|🩹 пластир аптечка|👓 окуляри|🧘 йога медитація|💆 масаж|💅 манікюр краса|💇 перукарня стрижка|💄 косметика|🧴 крем догляд|🪥 зубна щітка гігієна|🧼 мило гігієна|🛁 ванна|🌿 здоровʼя натуральне"],
+    ["Гроші і робота", "💰 гроші дохід|💵 готівка долар|💶 євро|💳 картка банк|🏦 банк|💸 витрати переказ|🪙 монети крипта|📈 інвестиції ріст|📉 падіння|🧾 рахунок чек податок|💼 робота зарплата|🏢 офіс компанія|🖥️ компʼютер|💻 ноутбук|⌨️ клавіатура|🖨️ принтер|📚 книги навчання|🎓 освіта курси|✏️ канцелярія|📝 документи|📄 папери|🏛️ податки держава|⚖️ юрист|🤝 угода партнер|🎁 подарунок бонус|🧧 кешбек|🏷️ знижка ціна"],
+    ["Розваги", "🎬 кіно|🎭 театр|🎵 музика|🎧 навушники підписка|🎮 ігри|🎲 настільні ігри|🎨 хобі творчість|📷 фото|🎤 караоке концерт|🎟️ квитки|🎪 атракціони|🎳 боулінг|🎯 дартс|🧩 пазли|📖 книга читання|📰 газета журнал|🍿 попкорн|🎉 свято вечірка|🎂 день народження|🎄 новий рік|🪅 розваги|🎰 казино"],
+    ["Спорт", "🏋️ спортзал фітнес|🏃 біг|🚴 вело|🏊 басейн плавання|⚽ футбол|🏀 баскетбол|🎾 теніс|🥊 бокс|🧗 скелелазіння альпінізм|⛷️ лижі|🏂 сноуборд|🛹 скейт|🥋 єдиноборства|🤸 гімнастика|🏕️ похід кемпінг|🎣 риболовля|⛳ гольф|🏆 змагання"],
+    ["Одяг", "👕 одяг футболка|👖 джинси|👗 сукня|🧥 куртка верхній|👟 кросівки взуття|👞 туфлі|👠 підбори|👢 чоботи|🧦 шкарпетки|🩲 білизна|👙 купальник|🧢 кепка|🎒 рюкзак|👜 сумка|👔 сорочка|🧣 шарф|🧤 рукавички|⌚ годинник|💍 прикраси|🕶️ окуляри сонцезахисні"],
+    ["Тварини", "🐶 собака лайм|🐱 кіт|🐾 тварини лапи|🦴 корм|🐠 рибки|🐦 птахи|🐰 кролик|🐹 хомʼяк|🦜 папуга|🐴 кінь|🧶 вовна"],
+    ["Подорожі", "🧳 валіза подорож|🏨 готель житло|🏖️ пляж море|🏔️ гори|🗽 екскурсія|🌍 світ|🛂 паспорт віза|🗼 місто|⛺ намет|🌴 відпустка|📍 місце"],
+    ["Сімʼя та інше", "👨‍👩‍👧 сімʼя|👶 дитина|🍼 немовля|🎒 школа|💒 весілля|❤️ любов|🙏 благодійність|🇺🇦 україна армія|🎖️ армія|🪖 військо|⛪ церква|📮 пошта|✉️ лист|📞 дзвінок|🔔 підписка нагадування|⭐ важливе|❓ інше|🚬 стіки куріння|⚡ енергетик|🍟 снеки"],
+  ].map(([g, str]) => [g, str.split("|").map((x) => { const i = x.indexOf(" "); return [x.slice(0, i), x.slice(i + 1).toLowerCase()]; })]);
+  // Поле вибору емодзі: пошук за словом (укр.), сітка, або свій емодзі з клавіатури
+  function emojiPickerHtml(id, initial) {
+    return `<div class="empick"><span class="cur" id="${id}cur">${esc(initial || "📦")}</span><input class="inp" id="${id}q" placeholder="🔍 пошук: кава, авто, ліки… або встав свій емодзі" autocomplete="off"></div><div class="emgrid" id="${id}grid"></div>`;
+  }
+  function emojiPickerInit(id, initial, onPick) {
+    let cur = initial || "📦";
+    const grid = $(id + "grid"), q = $(id + "q");
+    const draw = () => {
+      const term = q.value.trim().toLowerCase();
+      const ownEmoji = term && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(term) && !/[a-zа-яіїєґ0-9]/i.test(term);
+      if (ownEmoji) { cur = q.value.trim(); $(id + "cur").textContent = cur; onPick && onPick(cur); }
+      let h = "";
+      EMOJI_GROUPS.forEach(([g, list]) => {
+        const items = term && !ownEmoji ? list.filter(([e, k]) => k.indexOf(term) !== -1) : list;
+        if (!items.length) return;
+        if (!term) h += `<div class="emgrp">${esc(g)}</div>`;
+        h += items.map(([e, k]) => `<button type="button" data-e="${esc(e)}" title="${esc(k)}" class="${e === cur ? "on" : ""}">${e}</button>`).join("");
+      });
+      grid.innerHTML = h || `<div class="emgrp">Не знайшов «${esc(term)}». Спробуй інше слово або встав емодзі з клавіатури телефону.</div>`;
+    };
+    grid.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-e]"); if (!b) return;
+      cur = b.dataset.e; $(id + "cur").textContent = cur; onPick && onPick(cur);
+      [...grid.querySelectorAll("[data-e]")].forEach((x) => x.classList.toggle("on", x === b));
+    });
+    q.addEventListener("input", draw);
+    draw();
+    return () => cur;
+  }
+  function openCatAdd(opts) {
+    // opts: { scope: "expense"|"income", parent?: string, after(value) }
+    let getEmoji = null, parent = opts.parent || "";
+    const parents = S.cats ? S.cats.expense : [];
+    const sub = opts.scope === "expense";
+    gopen({
+      title: opts.scope === "income" ? "➕ Категорія доходу" : "➕ Нова категорія",
+      body: (sub ? `<label class="f">Що додати</label><div class="seg" id="gkind"><button type="button" data-k="top" class="${parent ? "" : "on"}">📁 Категорію</button><button type="button" data-k="sub" class="${parent ? "on" : ""}">📂 Підкатегорію</button></div>
+        <div id="gparentbox" class="${parent ? "" : "hidden"}"><label class="f" for="gparent">До якої категорії</label><select class="inp" id="gparent">${parents.map((c) => `<option value="${esc(c.name)}"${c.name === parent ? " selected" : ""}>${esc(c.emoji + " " + c.name)}</option>`).join("")}</select></div>` : "") +
+        `<label class="f" for="gname">Назва (до 20 символів)</label><input class="inp" id="gname" maxlength="20" placeholder="${opts.scope === "income" ? "напр. Кешбек" : "напр. Сири"}">
+        <label class="f" for="gemq">Емодзі</label>${emojiPickerHtml("gem", "📦")}
+        <div class="hint">Записані раніше витрати не змінюються. Нова категорія з'явиться і в боті.</div>`,
+      focus: "gname",
+      init: () => {
+        getEmoji = emojiPickerInit("gem", "📦");
+        if (sub) $("gkind").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; [...$("gkind").children].forEach((x) => x.classList.toggle("on", x === b)); $("gparentbox").classList.toggle("hidden", b.dataset.k !== "sub"); });
+      },
+      actions: [{ label: "Додати", run: async () => {
+        const isSub = sub && $("gkind").querySelector(".on").dataset.k === "sub";
+        const r = await call("catAdd", { scope: opts.scope, parent: isSub ? $("gparent").value : "", name: $("gname").value, emoji: getEmoji() });
+        try { const c = await call("cats"); S.cats = c; store.set("cats", c); S.cats.expense.forEach((x) => (S.catEmoji[x.name] = x.emoji)); } catch (e) {}
+        if (opts.after) opts.after(r.value, isSub ? $("gparent").value : "");
+        return "Додано ✅";
+      } }],
+    });
+  }
+
   // ================= загальне вікно дії =================
   let G = null;
   function gopen(opts) {
@@ -1170,9 +1266,10 @@ select.inp{appearance:auto}
       renderHomeScreen();
       return;
     }
-    const m = MODS.find((x) => x[0] === MO.page);
+    const m = MO.page === "cats" ? ["cats", "🏷️", "Категорії", ""] : MODS.find((x) => x[0] === MO.page);
     const head = `<div class="backbar"><button type="button" data-mod="">‹ Ще</button></div><div class="tdhead">${m[1]} ${m[2]}</div>`;
     if (MO.page === "settings") { $("mobody").innerHTML = head + `<div id="mocontent"></div>`; drawSettings(); return; }
+    if (MO.page === "cats") { $("mobody").innerHTML = head.replace('data-mod="">‹ Ще', 'data-mod="settings">‹ Налаштування') + `<div id="mocontent"></div>`; drawCats(); return; }
     const cached = MO.cache[MO.page] || store.get("mo_" + MO.page);
     $("mobody").innerHTML = head + `<div id="mocontent"></div>`;
     if (cached) drawMod(MO.page, cached); else skeleton($("mocontent"));
@@ -1275,6 +1372,39 @@ select.inp{appearance:auto}
     }
     el.innerHTML = h;
   }
+  // ---- 🏷️ керування категоріями ----
+  const CM = { scope: "expense", data: null };
+  async function drawCats() {
+    const el = $("mocontent"); if (!el) return;
+    if (!CM.data) skeleton(el);
+    try { CM.data = await call("catsManage"); } catch (e) { toast(errText(e)); if (!CM.data) return; }
+    renderCatsMgr();
+  }
+  function renderCatsMgr() {
+    const el = $("mocontent"); if (!el || !CM.data) return;
+    let h = `<div class="seg" id="cmscope" style="margin-top:6px"><button type="button" data-s="expense" class="${CM.scope === "expense" ? "on" : ""}">💰 Витрати</button><button type="button" data-s="income" class="${CM.scope === "income" ? "on" : ""}">📥 Доходи</button></div>
+      <button type="button" class="btn" data-cm="add" style="width:100%;margin-top:12px">➕ ${CM.scope === "income" ? "Категорія доходу" : "Нова категорія"}</button>
+      <div class="hint" style="margin:8px 4px">Прибрана категорія зникає лише зі списку вибору — записані витрати лишаються як є. Вбудовану можна повернути, додавши з тією ж назвою.</div>`;
+    if (CM.scope === "income") {
+      h += `<div class="card">` + (CM.data.income.length ? CM.data.income.map((c) => `<div class="catrow"><span class="nm">${esc(c.emoji)} ${esc(c.name)}</span><button type="button" class="xbtn" data-cm="del" data-name="${esc(c.name)}" aria-label="Прибрати ${esc(c.name)}">✕</button></div>`).join("") : `<div class="muted">Категорій доходу ще немає.</div>`) + `</div>`;
+    } else {
+      h += `<div class="card">` + CM.data.expense.map((c) => `<div class="catrow"><span class="nm">${esc(c.emoji)} ${esc(c.name)}</span><button type="button" class="linkbtn" data-cm="addsub" data-parent="${esc(c.name)}">➕ під.</button><button type="button" class="xbtn" data-cm="del" data-name="${esc(c.name)}" aria-label="Прибрати ${esc(c.name)}">✕</button></div>` +
+        (c.subs.length ? `<div>` + c.subs.map((x) => `<span class="subchip">${esc((x.emoji ? x.emoji + " " : "") + x.short)}<button type="button" data-cm="del" data-parent="${esc(c.name)}" data-name="${esc(x.short)}" aria-label="Прибрати ${esc(x.short)}">✕</button></span>`).join("") + `</div>` : "")).join("") + `</div>`;
+    }
+    el.innerHTML = h;
+  }
+  $("mobody").addEventListener("click", (e) => {
+    const sc = e.target.closest("#cmscope button"); if (sc) { CM.scope = sc.dataset.s; renderCatsMgr(); return; }
+    const b = e.target.closest("[data-cm]"); if (!b) return;
+    const act = b.dataset.cm;
+    if (act === "add" || act === "addsub") { openCatAdd({ scope: CM.scope, parent: b.dataset.parent || "", after: () => drawCats() }); return; }
+    if (act === "del") {
+      const label = b.dataset.parent ? `${b.dataset.parent}: ${b.dataset.name}` : b.dataset.name;
+      gopen({ title: "Прибрати категорію?", body: `<div><b>${esc(label)}</b> зникне зі списку вибору в застосунку й боті.${!b.dataset.parent && CM.scope === "expense" ? " Разом з її підкатегоріями." : ""} Записані витрати не зміняться.</div>`,
+        actions: [{ label: "Так, прибрати", cls: "ghost", run: async () => { await call("catDelete", { scope: CM.scope, parent: b.dataset.parent || "", name: b.dataset.name }); try { const c = await call("cats"); S.cats = c; store.set("cats", c); } catch (er) {} return "Прибрано"; } }], after: () => drawCats() });
+    }
+  });
+
   function drawSettings() {
     const el = $("mocontent"); if (!el) return;
     const opt = (key, list) => `<div class="opt" data-pref="${key}">` + list.map(([v, l]) => `<button type="button" data-v="${esc(String(v))}" class="${String(P[key]) === String(v) ? "on" : ""}">${l}</button>`).join("") + `</div>`;
@@ -1292,7 +1422,8 @@ select.inp{appearance:auto}
         ${sw("sumsHidden", "Приховувати суми", "Суми розмиті — зручно, коли поруч люди. Натисни й тримай картку, щоб побачити")}
         ${sw("haptic", "Вібрація", "Легкий відгук при збереженні й відмітці")}
       </div>
-      <button type="button" class="btn ghost2" id="prefreset" style="width:100%;margin-top:14px">↩️ Скинути налаштування</button>`;
+      <button type="button" class="btn ghost2" data-mod="cats" style="width:100%;margin-top:14px">🏷️ Категорії витрат і доходів</button>
+      <button type="button" class="btn ghost2" id="prefreset" style="width:100%;margin-top:10px">↩️ Скинути налаштування</button>`;
     el.querySelectorAll("[data-pref]").forEach((g) => g.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       setPref(g.dataset.pref, b.dataset.v); drawSettings();
@@ -1498,6 +1629,19 @@ select.inp{appearance:auto}
     const byWho = (t) => !b.who || b.who === "f" || t.uid === b.who;
     if (method === "me") return D.me;
     if (method === "prefsSet") return { prefs: b };
+    if (method === "catsManage") return { expense: D.cats.expense.map((c) => ({ name: c.name, emoji: c.emoji, builtin: true, subs: (c.subs || []).map((x) => ({ short: x.value.split(": ")[1], emoji: x.label.split(" ")[0], builtin: true })) })), income: D.cats.income };
+    if (method === "catAdd") {
+      if (!b.name || b.name.length > 20) throw new Error("bad_name");
+      if (b.scope === "income") { D.cats.income.push({ name: b.name, emoji: b.emoji }); return { ok: true, value: b.name }; }
+      if (b.parent) { const c = D.cats.expense.find((x) => x.name === b.parent); c.subs = c.subs || []; c.subs.push({ label: `${b.emoji} ${b.name}`, value: `${b.parent}: ${b.name}` }); return { ok: true, value: `${b.parent}: ${b.name}` }; }
+      D.cats.expense.push({ name: b.name, emoji: b.emoji, subs: [] }); return { ok: true, value: b.name };
+    }
+    if (method === "catDelete") {
+      if (b.scope === "income") D.cats.income = D.cats.income.filter((x) => x.name !== b.name);
+      else if (b.parent) { const c = D.cats.expense.find((x) => x.name === b.parent); c.subs = c.subs.filter((x) => x.value !== `${b.parent}: ${b.name}`); }
+      else D.cats.expense = D.cats.expense.filter((x) => x.name !== b.name);
+      return { ok: true };
+    }
     if (method === "cats") return D.cats;
     if (method === "tx") {
       if (b.sort === "entered") {
